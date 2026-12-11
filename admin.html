@@ -363,6 +363,109 @@
                     </div>
                 </div>
 
+                <!-- Send Client SMS Dispatcher (Prefilled from Appointment) -->
+                <div class="bg-sky-50/70 p-5 rounded-2xl border border-sky-200 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-black text-sky-700 uppercase tracking-[0.2em]">Send Client SMS 📱</p>
+                            <p class="text-xs text-slate-600 font-medium mt-0.5">Prefilled from this appointment. Select a text type to preview &amp; send.</p>
+                        </div>
+                        <span class="text-[10px] font-black uppercase tracking-wider bg-white text-sky-700 border border-sky-200 px-2.5 py-1 rounded-full w-max">
+                            SMS Dispatcher
+                        </span>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Select Text Type to Send</label>
+                        <select v-model="smsForm.type" class="custom-input !py-2.5 font-bold text-gray-800 bg-white border-sky-200">
+                            <option value="">-- Select Message Type --</option>
+                            <option value="ai_quote">AI Instant Quote Link ✨</option>
+                            <option value="interior">Interior Detail Link</option>
+                            <option value="full">Full Detail Link</option>
+                            <option value="photo_request">Photo Request Text</option>
+                            <option value="confirmation">Appointment Confirmation Text</option>
+                        </select>
+                    </div>
+
+                    <div v-if="smsForm.type" class="space-y-4 pt-2 border-t border-sky-200/70">
+                        <!-- Prefilled Client & Vehicle Fields -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Client First Name <span class="text-red-500">*</span></label>
+                                <input type="text" v-model="smsForm.firstName" placeholder="e.g. John" class="custom-input !py-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Client Cell Phone <span class="text-red-500">*</span></label>
+                                <input type="tel" v-model="smsForm.phone" placeholder="(555) 555-5555" class="custom-input !py-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Vehicle Year, Make &amp; Model</label>
+                                <input type="text" v-model="smsForm.vehicleInfo" placeholder="e.g. 2020 Honda Civic" class="custom-input !py-2 text-sm bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Conditional Confirmation Details -->
+                        <div v-if="smsForm.type === 'confirmation'" class="bg-white p-4 rounded-xl border border-sky-200 space-y-3">
+                            <p class="text-[10px] font-black text-sky-700 uppercase tracking-widest border-b border-sky-100 pb-1.5">Confirmation Details (Prefilled)</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Date Booked <span class="text-red-500">*</span></label>
+                                    <input type="date" v-model="smsForm.confDate" class="custom-input !py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Time Booked <span class="text-red-500">*</span></label>
+                                    <input type="time" v-model="smsForm.confTime" class="custom-input !py-2 text-sm">
+                                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                        <button type="button" @click="smsForm.confTime = '08:00'" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 transition">8:00 AM</button>
+                                        <button type="button" @click="smsForm.confTime = '12:00'" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 transition">12:00 PM</button>
+                                        <button type="button" @click="smsForm.confTime = '17:00'" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 transition">5:00 PM</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Service Booked <span class="text-red-500">*</span></label>
+                                    <select v-model="smsForm.confService" class="custom-input !py-2 text-sm bg-white">
+                                        <option value="">Select Service...</option>
+                                        <option v-if="smsForm.leadServiceOption && !smsServiceOptions.includes(smsForm.leadServiceOption)" :value="smsForm.leadServiceOption">
+                                            {{ smsForm.leadServiceOption }} (From Job)
+                                        </option>
+                                        <option v-for="opt in smsServiceOptions" :key="opt" :value="opt">{{ opt }}</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Vehicle Type</label>
+                                    <select v-model="smsForm.confVehicleType" class="custom-input !py-2 text-sm bg-white">
+                                        <option value="">Select Type...</option>
+                                        <option value="Car">Car</option>
+                                        <option value="Truck">Truck</option>
+                                        <option value="SUV">SUV</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Message Preview -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Message Preview (Editable)</label>
+                                <button type="button" @click="refreshSmsPreview" class="text-[10px] font-bold text-sky-700 hover:underline">Reset to Template</button>
+                            </div>
+                            <textarea v-model="smsForm.preview" rows="6" class="custom-input !py-2.5 text-xs bg-white text-slate-700 leading-relaxed"></textarea>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                            <button type="button" @click="sendClientSms" :disabled="!canSendSms || smsForm.isSending"
+                                    class="flex-1 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider py-3.5 px-5 rounded-xl shadow transition">
+                                {{ smsForm.isSending ? 'Sending...' : (canSendSms ? 'Send Text Message 🚀' : 'Fill Required Fields to Send') }}
+                            </button>
+                        </div>
+
+                        <p v-if="smsForm.statusMessage" class="text-xs font-bold text-center"
+                           :class="smsForm.statusError ? 'text-red-600' : 'text-green-600'">
+                            {{ smsForm.statusMessage }}
+                        </p>
+                    </div>
+                </div>
+
                 <!-- Internal Notes -->
                 <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 mt-4">
                     <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Job & Vehicle Notes</p>
@@ -539,14 +642,25 @@
     const QUOTE_SERVER_URL = 'https://quote.michieauto.com';
     const QA_SERVER_URL = 'https://inspection.michieauto.com'; 
     const QA_ADMIN_PASSWORD = 'BigBossMan6767';
+    const SMS_DISPATCH_URL = 'https://client-notifications.onrender.com/send-sms';
 
-    const { createApp, ref, computed, onMounted } = Vue;
+    const { createApp, ref, computed, watch, onMounted } = Vue;
     const API_BASE_URL = 'https://michie-detailing-backend.onrender.com';
     const ADMIN_API_BASE_URL = 'https://michie-detailing-admin.onrender.com';
 
+    const SMS_SERVICE_OPTIONS = [
+        'Interior Only level 1',
+        'Interior Only level 2',
+        'Interior Only level 3',
+        'Level 1 Detail',
+        'Level 2 Detail',
+        'Level 3 Detail',
+        'Custom detail service'
+    ];
+
     function formatPhone(phone) {
         if (!phone) return phone;
-        let cleaned = phone.replace(/\D/g, '');
+        let cleaned = String(phone).replace(/\D/g, '');
         if (cleaned.length === 10) return '+1' + cleaned;
         if (cleaned.length === 11 && cleaned.startsWith('1')) return '+' + cleaned;
         return phone;
@@ -579,6 +693,29 @@
         let suffix = match[3] ? match[3].toUpperCase() : (hours >= 12 ? 'PM' : 'AM');
         hours = hours % 12 || 12;
         return `${hours}:${minutes} ${suffix}`;
+    }
+
+    function toInputDate(dateStr) {
+        if (!dateStr || dateStr === 'N/A') return '';
+        const s = String(dateStr).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const parts = s.split('/');
+        if (parts.length === 3) {
+            return `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+        }
+        return '';
+    }
+
+    function to24HourTime(timeStr) {
+        if (!timeStr || timeStr === 'N/A') return '';
+        const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);
+        if (!match) return '';
+        let hours = parseInt(match[1], 10);
+        const minutes = match[2];
+        const suffix = match[3] ? match[3].toUpperCase() : null;
+        if (suffix === 'PM' && hours < 12) hours += 12;
+        if (suffix === 'AM' && hours === 12) hours = 0;
+        return `${String(hours).padStart(2, '0')}:${minutes}`;
     }
 
     function extractPrice(str) {
@@ -632,6 +769,166 @@
             const reportCustomStart = ref('');
             const reportCustomEnd = ref('');
             const reportContractor = ref('ALL');
+
+            const smsServiceOptions = SMS_SERVICE_OPTIONS;
+            const smsForm = ref({
+                type: '',
+                firstName: '',
+                phone: '',
+                vehicleInfo: '',
+                confDate: '',
+                confTime: '',
+                confService: '',
+                leadServiceOption: '',
+                confVehicleType: '',
+                preview: '',
+                isSending: false,
+                statusMessage: '',
+                statusError: false
+            });
+
+            const buildSmsMessage = () => {
+                const name = (smsForm.value.firstName || '').trim() || '[NAME]';
+                const vehicleRaw = (smsForm.value.vehicleInfo || '').trim();
+                const vehicleText = vehicleRaw ? ` ${vehicleRaw}` : ' vehicle';
+                const vehiclePhotoText = vehicleRaw ? `the ${vehicleRaw}` : 'your vehicle';
+                const vehicleMakeModel = vehicleRaw || '[VEHICLE MAKE AND MODEL]';
+                const type = smsForm.value.type;
+
+                if (!type) return '';
+
+                if (type === 'ai_quote') {
+                    return `Hi ${name}! It's Michie Auto Detail. Here's a link to get your AI Instant detail quote for your ${vehicleMakeModel}. https://quote.michieauto.com/ Once you're done we can go over the results. Questions? Call (405) 295-5189`;
+                }
+
+                if (type === 'interior') {
+                    return `Hey ${name} it's Andrew with Michie Auto Detailing! here's a link to book your interior only detail appointment for your${vehicleText} https://michieauto.com/interior`;
+                }
+
+                if (type === 'full') {
+                    return `Hey ${name} it's Andrew with Michie Auto Detailing! Here's a link to book your auto detail appointment for your${vehicleText} https://michieauto.com/book`;
+                }
+
+                if (type === 'photo_request') {
+                    return `Hi ${name} It's Michie Auto Detail. Could you send us a few photos of ${vehiclePhotoText} so we can have our detailer take a look? This helps us know what type of treatment and restoration options will work best for your vehicle. Send photos of the carpets, the seats, the dashboard and trunk/hatchback area of the vehicle. You can send your photos to (405) 223-8171 and we'll text you back to confirm we got it. Thanks!`;
+                }
+
+                if (type === 'confirmation') {
+                    const date = smsForm.value.confDate ? formatDateForDisplay(smsForm.value.confDate) : '[MM/DD/YYYY]';
+                    const time = smsForm.value.confTime ? formatTime(smsForm.value.confTime) : '[Time IN 12 hour AM OR PM FORMAT]';
+                    const service = smsForm.value.confService || '[Package selected]';
+
+                    return `Hi ${name} it's Michie Auto Detailing, Thanks for booking with us, your ${service} detail is confirmed for ${date} at ${time}\n\nHere's a few reminders for your appointment:\n\nPlease remove all important valuables, personal items, documents out of your vehicle before we start detailing. (This includes all gold cash & jewelry, personal documents and registration paperwork) if there is trash you'd like us to throw away, leave it inside!\n\nNote: We will use your residence's power outlet for our shampooer and our detail equipment. Please direct us upon arrival where we should go to connect to the power. We have an extension cable to connect to any outlet outside.\n\nThe detail process can take anywhere from 1-4 hours and you keep the keys! You do not need to be there the entire time while we detail.\n\nIMPORTANT: When we're finished up, we ask before we leave that you check everything over as we care ❤️ about making our clients cars look awesome and meeting your expectations. If we need to correct something, please let us know before we leave. Return trips will result in a $100 transportation fee charged.\n\nYour booking includes (1) free reschedule. If you need to change your appointment date or time please let us know ASAP so we can get you our soonest available slot.\n\nAnd lastly, if you have any questions or concerns call our 24/7 support line at (405) 295-5189\n\nThank you for booking with us!\nMichie Auto Detail\nhttps://michieauto.com\n(405) 295-5189`;
+                }
+
+                return '';
+            };
+
+            const refreshSmsPreview = () => {
+                smsForm.value.preview = buildSmsMessage();
+            };
+
+            watch(
+                () => [
+                    smsForm.value.type,
+                    smsForm.value.firstName,
+                    smsForm.value.vehicleInfo,
+                    smsForm.value.confDate,
+                    smsForm.value.confTime,
+                    smsForm.value.confService
+                ],
+                () => {
+                    smsForm.value.preview = buildSmsMessage();
+                    smsForm.value.statusMessage = '';
+                }
+            );
+
+            const canSendSms = computed(() => {
+                if (!smsForm.value.type) return false;
+                if (!(smsForm.value.firstName || '').trim()) return false;
+                const phoneDigits = String(smsForm.value.phone || '').replace(/\D/g, '');
+                if (phoneDigits.length < 10) return false;
+                if (smsForm.value.type === 'confirmation') {
+                    if (!smsForm.value.confDate || !smsForm.value.confTime || !smsForm.value.confService) return false;
+                }
+                if (!(smsForm.value.preview || '').trim()) return false;
+                return true;
+            });
+
+            const prefillSmsFromLead = (lead) => {
+                const fullName = String(lead.customer_name || '').trim();
+                const firstName = fullName && fullName !== 'N/A' ? fullName.split(/\s+/)[0] : '';
+                const vehicleParts = [lead.vehicle_year, lead.vehicle_make, lead.vehicle_model]
+                    .map(v => (v ? String(v).trim() : ''))
+                    .filter(v => v && v !== 'N/A');
+
+                const rawService = String(lead.service_level || '').trim();
+                const matchedService = SMS_SERVICE_OPTIONS.find(
+                    opt => opt.toLowerCase() === rawService.toLowerCase()
+                );
+                const resolvedService = matchedService || (rawService && rawService !== 'N/A' ? rawService : '');
+
+                const vehicleTextLower = `${vehicleParts.join(' ')} ${lead.deal_name || ''}`.toLowerCase();
+                let guessedVehicleType = '';
+                if (/\b(truck|f-?150|f-?250|silverado|sierra|ram|tacoma|tundra|ranger|colorado|pickup)\b/.test(vehicleTextLower)) {
+                    guessedVehicleType = 'Truck';
+                } else if (/\b(suv|tahoe|suburban|yukon|escalade|explorer|expedition|4runner|highlander|rav4|cr-?v|pilot|cherokee|wrangler|rogue|equinox|traverse)\b/.test(vehicleTextLower)) {
+                    guessedVehicleType = 'SUV';
+                } else if (/\b(car|sedan|coupe|civic|accord|camry|corolla|altima|malibu|mustang|charger|challenger|model\s*3)\b/.test(vehicleTextLower)) {
+                    guessedVehicleType = 'Car';
+                }
+
+                smsForm.value = {
+                    type: '',
+                    firstName,
+                    phone: lead.customer_phone && lead.customer_phone !== 'N/A' ? lead.customer_phone : '',
+                    vehicleInfo: vehicleParts.join(' '),
+                    confDate: toInputDate(lead.appointment_date),
+                    confTime: to24HourTime(lead.appointment_time),
+                    confService: resolvedService,
+                    leadServiceOption: resolvedService,
+                    confVehicleType: guessedVehicleType,
+                    preview: '',
+                    isSending: false,
+                    statusMessage: '',
+                    statusError: false
+                };
+            };
+
+            const sendClientSms = async () => {
+                if (!canSendSms.value || smsForm.value.isSending) return;
+
+                const formattedPhone = formatPhone(smsForm.value.phone);
+                const messageToSend = smsForm.value.preview;
+
+                smsForm.value.isSending = true;
+                smsForm.value.statusMessage = '';
+                smsForm.value.statusError = false;
+
+                try {
+                    const response = await fetch(SMS_DISPATCH_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            to: formattedPhone,
+                            message_body: messageToSend
+                        })
+                    });
+
+                    if (response.ok) {
+                        smsForm.value.statusMessage = `✅ Message sent successfully to ${formattedPhone}!`;
+                        smsForm.value.statusError = false;
+                    } else {
+                        throw new Error('Failed to send');
+                    }
+                } catch (e) {
+                    console.error('Error sending SMS:', e);
+                    smsForm.value.statusMessage = '❌ Error sending message. Please try again.';
+                    smsForm.value.statusError = true;
+                } finally {
+                    smsForm.value.isSending = false;
+                }
+            };
 
             const getActiveTips = (lead) => {
                 if (!lead) return 0;
@@ -845,6 +1142,8 @@
                 activeLead.value._callSuccess = false;
                 if (!activeLead.value.service_cost) activeLead.value.service_cost = extractPrice(lead.deal_name);
                 if (!activeLead.value.contractor_expense) activeLead.value.contractor_expense = extractPrice(lead.pay);
+
+                prefillSmsFromLead(lead);
                 
                 fetchQaReportForJob(lead.id);
                 fetchMaskedLogsForJob(lead.id);
@@ -1196,6 +1495,7 @@
                 isFetchingQa, activeQaReport, getQuoteImgUrl, getQaImgUrl, openUrl, getQaScoreClass,
                 isFetchingMaskedLogs, activeMaskedLogs, fetchMaskedLogsForJob, loadAndPlayRecording, formatLogTimestamp, formatDuration, closeModal,
                 getActiveTips, getActiveAcceptedBase, getTotalContractorPay,
+                smsForm, smsServiceOptions, canSendSms, refreshSmsPreview, sendClientSms,
                 login, logout, editLead, saveLead, deleteLead, triggerManualCall, getContractorName, formatDateForDisplay, formatTime, getEffectiveStatus, getStatusBadgeClass
             };
         }
