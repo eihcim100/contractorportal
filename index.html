@@ -151,7 +151,7 @@
                                     <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
                                 </svg>
                             </div>
-                            <span id="dasher-map-city-label" class="text-[10px] font-bold text-rose-300 uppercase mt-1 tracking-wide max-w-[76px] truncate">Detail</span>
+                            <span id="dasher-map-city-label" class="text-[10px] font-bold text-rose-300 uppercase mt-1 tracking-wide max-w-[96px] truncate">Detail</span>
                         </div>
                     </div>
                 </div>
@@ -335,6 +335,117 @@
         let jobPollInterval = null;
         let lastJobsSignature = '';
 
+        // --- ZIP-TO-CITY LOOKUP & CACHE ---
+        const ZIP_CITY_CACHE_KEY = 'zipCityCache_v1';
+        let zipCityCache = {};
+        try {
+            const savedZipCache = localStorage.getItem(ZIP_CITY_CACHE_KEY);
+            if (savedZipCache) zipCityCache = JSON.parse(savedZipCache) || {};
+        } catch (e) {
+            zipCityCache = {};
+        }
+        const inFlightZipLookups = {};
+
+        function normalizeZip(zip) {
+            const match = String(zip || '').trim().match(/\b(\d{5})\b/);
+            return match ? match[1] : '';
+        }
+
+        function saveZipCityToCache(zip5, cityLabel) {
+            if (!zip5 || !cityLabel) return;
+            zipCityCache[zip5] = cityLabel;
+            try {
+                localStorage.setItem(ZIP_CITY_CACHE_KEY, JSON.stringify(zipCityCache));
+            } catch (e) {}
+        }
+
+        function applyResolvedCityToDOM(zip5, cityLabel) {
+            if (!zip5 || !cityLabel) return;
+            document.querySelectorAll(`[data-zip-city-text="${zip5}"]`).forEach(el => {
+                el.textContent = cityLabel;
+            });
+            document.querySelectorAll(`[data-zip-map-sub="${zip5}"]`).forEach(el => {
+                el.textContent = `${cityLabel} • ${zip5}`;
+            });
+
+            const dasherModal = document.getElementById('dasher-offer-modal');
+            if (dasherModal && !dasherModal.classList.contains('hidden') && dasherModal.dataset.activeZip === zip5) {
+                document.getElementById('dasher-offer-city').textContent = cityLabel;
+                document.getElementById('dasher-map-city-label').textContent = cityLabel;
+                const mapDistEl = document.getElementById('dasher-map-distance-text');
+                if (mapDistEl && mapDistEl.dataset.isFallback === 'true') {
+                    mapDistEl.textContent = cityLabel;
+                }
+            }
+        }
+
+        async function lookupCityByZip(rawZip) {
+            const zip5 = normalizeZip(rawZip);
+            if (!zip5) return null;
+            if (zipCityCache[zip5]) return zipCityCache[zip5];
+            if (inFlightZipLookups[zip5]) return inFlightZipLookups[zip5];
+
+            inFlightZipLookups[zip5] = (async () => {
+                let resolved = '';
+
+                // Primary: Zippopotam.us US ZIP lookup
+                try {
+                    const res = await fetch(`https://api.zippopotam.us/us/${zip5}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const place = data && Array.isArray(data.places) && data.places[0];
+                        if (place && place['place name']) {
+                            const placeName = String(place['place name']).trim();
+                            const stateAbbr = String(place['state abbreviation'] || '').trim();
+                            resolved = stateAbbr ? `${placeName}, ${stateAbbr}` : placeName;
+                        }
+                    }
+                } catch (e) {}
+
+                // Fallback: Photon OSM geocoder
+                if (!resolved) {
+                    try {
+                        const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(zip5)}&limit=5`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            const features = Array.isArray(data && data.features) ? data.features : [];
+                            const match = features.find(f => {
+                                const p = f && f.properties;
+                                return p && p.countrycode === 'US' && (String(p.postcode || '').startsWith(zip5) || p.city || p.name);
+                            });
+                            if (match && match.properties) {
+                                const p = match.properties;
+                                const city = String(p.city || p.town || p.village || p.name || '').trim();
+                                const state = String(p.state || '').trim();
+                                if (city && city !== zip5) {
+                                    resolved = state ? `${city}, ${state}` : city;
+                                }
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                if (resolved) {
+                    saveZipCityToCache(zip5, resolved);
+                    applyResolvedCityToDOM(zip5, resolved);
+                } else {
+                    document.querySelectorAll(`[data-zip-city-text="${zip5}"]`).forEach(el => {
+                        if (el.textContent === 'Looking up...') el.textContent = 'N/A';
+                    });
+                    const dasherModal = document.getElementById('dasher-offer-modal');
+                    if (dasherModal && !dasherModal.classList.contains('hidden') && dasherModal.dataset.activeZip === zip5) {
+                        const cityEl = document.getElementById('dasher-offer-city');
+                        if (cityEl && cityEl.textContent === 'Looking up...') cityEl.textContent = 'N/A';
+                    }
+                }
+
+                delete inFlightZipLookups[zip5];
+                return resolved || null;
+            })();
+
+            return inFlightZipLookups[zip5];
+        }
+
         // --- SOUND ENGINE ---
         let soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
         let audioCtx = null;
@@ -393,14 +504,12 @@
                     .map(j => String(j.id))
             );
 
-            // Remove jobs that are no longer pending (accepted, claimed, or removed)
             for (const id of Array.from(activeUnacceptedJobIds)) {
                 if (!currentIds.has(id)) {
                     activeUnacceptedJobIds.delete(id);
                 }
             }
 
-            // Detect newly available jobs
             let foundNewJob = false;
             for (const id of currentIds) {
                 if (!seenPendingJobIds.has(id)) {
@@ -597,6 +706,13 @@
                 const pendingJobs = data.filter(j => j && j.status === 'pending');
                 syncNewJobAlert(pendingJobs);
 
+                // Prefetch city names for any pending jobs with only zip codes
+                pendingJobs.forEach(j => {
+                    if (extractCity(j) === 'N/A' && normalizeZip(j.zip_code)) {
+                        lookupCityByZip(j.zip_code);
+                    }
+                });
+
                 const contractorEmail = localStorage.getItem('contractorEmail');
                 const newSig = getJobsSignature(data, contractorEmail);
                 const onJobsTab = !jobsSection.classList.contains('hidden');
@@ -662,6 +778,12 @@
                     return parts[0];
                 }
             }
+
+            const zip5 = normalizeZip(job.zip_code);
+            if (zip5 && zipCityCache[zip5]) {
+                return zipCityCache[zip5];
+            }
+
             return 'N/A';
         }
 
@@ -677,14 +799,6 @@
             return '';
         }
 
-        /**
-         * Extracts static baseMax, transportMax, and static tipSuffix from a job.
-         * Supports:
-         *   1) Structured backend fields: base_pay_70_pct / base_pay_60_pct / base_pay, transportation_bump_amount / transportation_fee, tips
-         *   2) 3-part pay string: "$140 base pay + $58 Transportation + $70 TIPS"
-         *   3) 2-part pay string: "$200 + $50 TIP"
-         *   4) Single number or contractor_expense fallback
-         */
         function parsePayComponents(job) {
             const rawPay = String(job.pay || '').trim();
             const expenseNum = parseFloat(job.contractor_expense);
@@ -693,7 +807,6 @@
             let transportMax = 0;
             let tipSuffix = '+ TIPS';
 
-            // 1) Check structured fields first (if provided by backend)
             const structBase = parseFloat(
                 job.base_pay_70_pct !== undefined ? job.base_pay_70_pct :
                 (job.base_pay_60_pct !== undefined ? job.base_pay_60_pct :
@@ -710,13 +823,11 @@
                 transportMax = (!isNaN(structTransport) && structTransport > 0) ? structTransport : 0;
             }
 
-            // Extract static tip text if provided separately
             if (job.tips && String(job.tips).trim() !== '' && String(job.tips).trim().toUpperCase() !== 'N/A') {
                 const cleanTip = String(job.tips).trim().replace(/^\+\s*/, '');
                 tipSuffix = `+ ${cleanTip}`;
             }
 
-            // 2) Parse job.pay string if needed
             if (rawPay && rawPay !== 'N/A' && rawPay !== '0' && rawPay !== '0.00') {
                 const parts = rawPay.split('+').map(p => p.trim()).filter(Boolean);
 
@@ -918,6 +1029,7 @@
             const rolled = rollDynamicOffer(baseMax, transportMax);
             const badge = getTierBadge(rolled.pct);
             const cityName = extractCity(job);
+            const zip5 = normalizeZip(job.zip_code);
 
             const jobYear = String(job.vehicle_year || job.year || '').trim();
             const jobMake = String(job.vehicle_make || job.make || '').trim();
@@ -957,7 +1069,7 @@
 
             document.getElementById('dasher-offer-vehicle').textContent = mainTitle;
             document.getElementById('dasher-offer-service').textContent = job.service_level || 'Detailing';
-            document.getElementById('dasher-offer-city').textContent = cityName;
+            document.getElementById('dasher-offer-city').textContent = (cityName === 'N/A' && zip5) ? 'Looking up...' : cityName;
 
             const routeRow = document.getElementById('dasher-offer-route-row');
             const routeTextEl = document.getElementById('dasher-offer-route');
@@ -979,14 +1091,16 @@
             const mapDistText = document.getElementById('dasher-map-distance-text');
             if (distParts.length > 0) {
                 mapDistText.textContent = distParts.join(' • ');
+                mapDistText.dataset.isFallback = 'false';
             } else if (cityName !== 'N/A') {
                 mapDistText.textContent = cityName;
+                mapDistText.dataset.isFallback = 'true';
             } else {
                 mapDistText.textContent = job.zip_code ? `Zip ${job.zip_code}` : 'Local Route';
+                mapDistText.dataset.isFallback = 'true';
             }
             document.getElementById('dasher-map-city-label').textContent = cityName !== 'N/A' ? cityName : (job.zip_code || 'Detail');
 
-            // Re-trigger map pin pop animation
             const mapPopEl = document.getElementById('dasher-map-distance-pop');
             const destPinEl = document.getElementById('dasher-dest-pin');
             [mapPopEl, destPinEl].forEach(el => {
@@ -1001,6 +1115,8 @@
             document.getElementById('dasher-offer-when').textContent = `${formatAppointmentDate(job.appointment_date)} at ${formatAppointmentTime(job.appointment_time)}`;
 
             const modal = document.getElementById('dasher-offer-modal');
+            modal.dataset.activeZip = zip5 || '';
+
             const countdownEl = document.getElementById('dasher-offer-countdown');
             const progressEl = document.getElementById('dasher-offer-progress');
 
@@ -1010,7 +1126,10 @@
             progressEl.style.width = '100%';
             modal.classList.remove('hidden');
 
-            // Play DoorDash-style incoming offer chime
+            if (cityName === 'N/A' && zip5) {
+                lookupCityByZip(zip5);
+            }
+
             playNewOfferSound();
 
             setTimeout(() => {
@@ -1033,7 +1152,9 @@
                 clearInterval(dasherPopupCountdownInterval);
                 dasherPopupCountdownInterval = null;
             }
-            document.getElementById('dasher-offer-modal').classList.add('hidden');
+            const modal = document.getElementById('dasher-offer-modal');
+            modal.classList.add('hidden');
+            modal.dataset.activeZip = '';
             currentPopupOffer = null;
             scheduleNextRandomOfferPopup(OFFER_INTERVAL_MS);
         }
@@ -1611,6 +1732,8 @@
                 return 0;
             });
 
+            const zipsToLookup = new Set();
+
             sortedJobs.forEach(job => {
                 if (!job || !job.status) return;
                 
@@ -1629,6 +1752,13 @@
                     const serviceLevelStr = String(job.service_level || '').trim();
                     const estTimeStr = String(job.estimated_time || '').trim();
                     const cityStr = extractCity(job);
+                    const zip5 = normalizeZip(job.zip_code);
+                    const needsZipLookup = cityStr === 'N/A' && Boolean(zip5);
+                    if (needsZipLookup) zipsToLookup.add(zip5);
+
+                    const displayCityText = needsZipLookup ? 'Looking up...' : cityStr;
+                    const cityTextAttr = needsZipLookup ? `data-zip-city-text="${zip5}"` : '';
+                    const mapSubAttr = needsZipLookup ? `data-zip-map-sub="${zip5}"` : '';
                     const areaMapUrl = buildAreaMapUrl(job);
 
                     const { baseMax, transportMax, tipSuffix } = parsePayComponents(job);
@@ -1674,7 +1804,7 @@
                     ].filter(Boolean);
 
                     // DoorDash-style Map Pop Pill HTML
-                    const mapPopBadgeHTML = (distanceRouteParts.length > 0 || cityStr !== 'N/A') ? `
+                    const mapPopBadgeHTML = (distanceRouteParts.length > 0 || cityStr !== 'N/A' || zip5) ? `
                         <div class="mini-map-bg rounded-xl p-3 mb-4 border border-slate-700/70 flex items-center justify-between gap-2 text-white shadow-inner">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <div class="map-pin-pop relative w-9 h-9 rounded-full bg-red-500/25 border-2 border-red-500 flex items-center justify-center flex-shrink-0">
@@ -1687,7 +1817,7 @@
                                     <div class="text-xs font-black text-white truncate">
                                         ${distanceRouteParts.length > 0 ? distanceRouteParts.join(' • ') : 'Local Area'}
                                     </div>
-                                    <div class="text-[11px] font-semibold text-sky-300 truncate">
+                                    <div ${mapSubAttr} class="text-[11px] font-semibold text-sky-300 truncate">
                                         ${cityStr !== 'N/A' ? cityStr : ''}${cityStr !== 'N/A' && job.zip_code && job.zip_code !== 'N/A' ? ' • ' : ''}${job.zip_code && job.zip_code !== 'N/A' ? job.zip_code : ''}
                                     </div>
                                 </div>
@@ -1725,7 +1855,7 @@
                                 ${mapPopBadgeHTML}
                                 <div class="space-y-2 mb-4 text-gray-700">
                                     ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<p><strong>Service:</strong> ${serviceLevelStr}</p>` : ''}
-                                    <p><strong>City:</strong> <span class="font-semibold text-gray-900">${cityStr}</span></p>
+                                    <p><strong>City:</strong> <span ${cityTextAttr} class="font-semibold text-gray-900">${displayCityText}</span></p>
                                     ${hasDistance ? `<p><strong>Distance:</strong> ${job.distance_miles} miles</p>` : ''}
                                     ${hasDriveTime ? `<p><strong>Est. Driving Time:</strong> ${job.driving_time}</p>` : ''}
                                     ${job.zip_code && job.zip_code !== "N/A" ? `<p><strong>Zip:</strong> ${job.zip_code}</p>` : ''}
@@ -1866,7 +1996,7 @@
                                     ${mapPopBadgeHTML}
                                     <div class="text-gray-700 space-y-2">
                                         ${largeAppointmentInfo}
-                                        <div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg><span><strong>City:</strong> ${cityStr}</span></div>
+                                        <div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg><span><strong>City:</strong> <span ${cityTextAttr}>${displayCityText}</span></span></div>
                                         ${hasDistance || hasDriveTime ? `<div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg><span>${[hasDistance ? `${job.distance_miles} miles` : '', hasDriveTime ? `${job.driving_time} drive` : ''].filter(Boolean).join(' • ')}</span></div>` : ''}
                                         ${job.zip_code && job.zip_code !== "N/A" ? `<div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg><span>${job.zip_code}</span></div>` : ''}
                                         ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<div class="flex items-center text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg><span>${serviceLevelStr}</span></div>` : ''}
@@ -1918,6 +2048,8 @@
                     renderedJobCount++;
                 }
             });
+
+            zipsToLookup.forEach(zip5 => lookupCityByZip(zip5));
 
             noJobsMessage.classList.toggle('hidden', renderedJobCount > 0);
             if (renderedJobCount === 0) noJobsMessage.textContent = "No jobs available at the moment.";
@@ -2057,3 +2189,4 @@
     </script>
 </body>
 </html>
+```
