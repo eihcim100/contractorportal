@@ -297,9 +297,11 @@
         const API_BASE_URL = 'https://michie-detailing-backend.onrender.com';
         const QUOTE_PHOTO_HOST = 'https://quote.michieauto.com';
         const API_URL_SMS = 'https://client-notifications.onrender.com/send-sms';
+        const NEW_JOB_SOUND_URL = 'https://jobs.michieauto.com/newjob.mp3';
         
         const AVAILABLE_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
         const OFFER_INTERVAL_MS = 15000;
+        const JOB_POLL_INTERVAL_MS = 15000;
 
         const loginSection = document.getElementById('login-section');
         const jobsSection = document.getElementById('jobs-section');
@@ -330,10 +332,114 @@
         let pendingAcceptTransportRate = null;
         let isAvailabilityDirty = false;
         let contactUnlockTimeout = null;
+        let jobPollInterval = null;
+        let lastJobsSignature = '';
 
-        // --- SOUND ENGINE (Web Audio API - Zero External Dependencies) ---
+        // --- SOUND ENGINE ---
         let soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
         let audioCtx = null;
+
+        // Looping MP3 Alert for Newly Available Jobs
+        const newJobAudio = new Audio(NEW_JOB_SOUND_URL);
+        newJobAudio.loop = true;
+        newJobAudio.preload = 'auto';
+
+        const seenPendingJobIds = new Set();
+        const activeUnacceptedJobIds = new Set();
+        let pendingNewJobSoundUnlock = false;
+        let newJobAudioUnlocked = false;
+
+        function startNewJobAlertSound() {
+            if (!soundEnabled || !authToken || activeUnacceptedJobIds.size === 0) return;
+
+            if (!newJobAudio.paused) {
+                pendingNewJobSoundUnlock = false;
+                return;
+            }
+
+            try {
+                newJobAudio.muted = false;
+                newJobAudio.loop = true;
+                newJobAudio.currentTime = 0;
+                const playPromise = newJobAudio.play();
+                if (playPromise && typeof playPromise.then === 'function') {
+                    playPromise.then(() => {
+                        pendingNewJobSoundUnlock = false;
+                        newJobAudioUnlocked = true;
+                    }).catch(() => {
+                        pendingNewJobSoundUnlock = true;
+                    });
+                } else {
+                    pendingNewJobSoundUnlock = false;
+                    newJobAudioUnlocked = true;
+                }
+            } catch (e) {
+                pendingNewJobSoundUnlock = true;
+            }
+        }
+
+        function stopNewJobAlertSound() {
+            pendingNewJobSoundUnlock = false;
+            try {
+                newJobAudio.pause();
+                newJobAudio.currentTime = 0;
+            } catch (e) {}
+        }
+
+        function syncNewJobAlert(pendingJobs) {
+            const currentIds = new Set(
+                (Array.isArray(pendingJobs) ? pendingJobs : [])
+                    .filter(j => j && j.id !== undefined && j.id !== null)
+                    .map(j => String(j.id))
+            );
+
+            // Remove jobs that are no longer pending (accepted, claimed, or removed)
+            for (const id of Array.from(activeUnacceptedJobIds)) {
+                if (!currentIds.has(id)) {
+                    activeUnacceptedJobIds.delete(id);
+                }
+            }
+
+            // Detect newly available jobs
+            let foundNewJob = false;
+            for (const id of currentIds) {
+                if (!seenPendingJobIds.has(id)) {
+                    seenPendingJobIds.add(id);
+                    activeUnacceptedJobIds.add(id);
+                    foundNewJob = true;
+                }
+            }
+
+            if (activeUnacceptedJobIds.size > 0) {
+                if (foundNewJob || newJobAudio.paused) {
+                    startNewJobAlertSound();
+                }
+            } else {
+                stopNewJobAlertSound();
+            }
+        }
+
+        function primeNewJobAudio() {
+            if (newJobAudioUnlocked) return;
+            try {
+                newJobAudio.muted = true;
+                const p = newJobAudio.play();
+                if (p && typeof p.then === 'function') {
+                    p.then(() => {
+                        if (activeUnacceptedJobIds.size === 0 || !soundEnabled) {
+                            newJobAudio.pause();
+                            newJobAudio.currentTime = 0;
+                        }
+                        newJobAudio.muted = false;
+                        newJobAudioUnlocked = true;
+                    }).catch(() => {
+                        newJobAudio.muted = false;
+                    });
+                }
+            } catch (e) {
+                newJobAudio.muted = false;
+            }
+        }
 
         function updateSoundButtonUI() {
             if (!soundToggleBtn) return;
@@ -366,6 +472,14 @@
 
         function unlockAudioOnGesture() {
             ensureAudioContext();
+            if (pendingNewJobSoundUnlock && soundEnabled && activeUnacceptedJobIds.size > 0 && authToken) {
+                pendingNewJobSoundUnlock = false;
+                newJobAudio.muted = false;
+                newJobAudioUnlocked = true;
+                startNewJobAlertSound();
+            } else {
+                primeNewJobAudio();
+            }
         }
         document.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
         document.addEventListener('keydown', unlockAudioOnGesture, { passive: true });
@@ -426,10 +540,76 @@
             updateSoundButtonUI();
             if (soundEnabled) {
                 ensureAudioContext();
-                playPayBoostSound();
+                if (activeUnacceptedJobIds.size > 0) {
+                    startNewJobAlertSound();
+                } else {
+                    playPayBoostSound();
+                }
+            } else {
+                stopNewJobAlertSound();
             }
         });
         updateSoundButtonUI();
+
+        // --- BACKGROUND JOB POLLING ---
+        function getJobsSignature(jobs, contractorEmail) {
+            if (!Array.isArray(jobs)) return '';
+            return jobs
+                .filter(j => j && (j.status === 'pending' || (j.status === 'accepted' && j.contractor_id_field === contractorEmail)))
+                .map(j => `${j.id}:${j.status}:${j.can_contact_client ? 1 : 0}:${j.pay || ''}:${j.accepted_pay_rate || ''}`)
+                .sort()
+                .join('|');
+        }
+
+        function startJobPolling() {
+            if (jobPollInterval) clearInterval(jobPollInterval);
+            jobPollInterval = setInterval(pollForNewJobs, JOB_POLL_INTERVAL_MS);
+        }
+
+        function stopJobPolling() {
+            if (jobPollInterval) {
+                clearInterval(jobPollInterval);
+                jobPollInterval = null;
+            }
+        }
+
+        async function pollForNewJobs() {
+            if (!authToken) return;
+            try {
+                const response = await fetch(`${API_BASE_URL}/jobs`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                if (response.status === 401) {
+                    logoutButton.click();
+                    showCustomMessage('Account deleted or session expired. You have been logged out.', 'error');
+                    return;
+                }
+
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!Array.isArray(data)) return;
+
+                const pendingJobs = data.filter(j => j && j.status === 'pending');
+                syncNewJobAlert(pendingJobs);
+
+                const contractorEmail = localStorage.getItem('contractorEmail');
+                const newSig = getJobsSignature(data, contractorEmail);
+                const onJobsTab = !jobsSection.classList.contains('hidden');
+                const confirmHidden = document.getElementById('accept-confirm-modal').classList.contains('hidden');
+                const dasherHidden = document.getElementById('dasher-offer-modal').classList.contains('hidden');
+
+                if (onJobsTab && confirmHidden && dasherHidden && newSig !== lastJobsSignature) {
+                    renderJobs(data);
+                }
+            } catch (e) {
+                // Silent retry on next poll interval
+            }
+        }
 
         // --- DYNAMIC PAY STATE & TIMERS ---
         let currentPendingJobs = [];
@@ -1102,6 +1282,7 @@
             if (authToken) {
                 loginSection.classList.add('hidden');
                 topNav.classList.remove('hidden');
+                startJobPolling();
                 
                 if (navJobs.classList.contains('bg-green-600')) {
                     jobsSection.insertBefore(topNav, noJobsMessage);
@@ -1113,8 +1294,14 @@
                     jobsSection.classList.add('hidden');
                     availSection.classList.remove('hidden');
                     loadAvailability();
+                    pollForNewJobs();
                 }
             } else {
+                stopJobPolling();
+                stopNewJobAlertSound();
+                seenPendingJobIds.clear();
+                activeUnacceptedJobIds.clear();
+                lastJobsSignature = '';
                 clearDynamicPayTimers();
                 clearContactUnlockTimer();
                 loginSection.classList.remove('hidden');
@@ -1157,6 +1344,11 @@
                 showCustomMessage('You have unsaved changes to your schedule! Please click "Save Availability" before logging out.', 'error');
                 return;
             }
+            stopJobPolling();
+            stopNewJobAlertSound();
+            seenPendingJobIds.clear();
+            activeUnacceptedJobIds.clear();
+            lastJobsSignature = '';
             clearDynamicPayTimers();
             clearContactUnlockTimer();
             authToken = null;
@@ -1408,6 +1600,8 @@
                 noJobsMessage.textContent = "Error: Invalid data received.";
                 return;
             }
+
+            lastJobsSignature = getJobsSignature(jobs, contractorEmail);
 
             const sortedJobs = [...jobs].sort((a, b) => {
                 const statusA = a.status || '';
@@ -1756,6 +1950,7 @@
                 });
             });
 
+            syncNewJobAlert(currentPendingJobs);
             scheduleContactUnlockRefresh(acceptedJobs);
             startDynamicPayEngine();
         }
@@ -1791,6 +1986,12 @@
                 pendingAcceptRate = null;
                 pendingAcceptBaseRate = null;
                 pendingAcceptTransportRate = null;
+
+                activeUnacceptedJobIds.delete(String(jobId));
+                if (activeUnacceptedJobIds.size === 0) {
+                    stopNewJobAlertSound();
+                }
+
                 handleJobAction(jobId, 'accept', rate, baseRate, transportRate);
             }
         });
@@ -1838,10 +2039,18 @@
                     const data = await response.json();
                     showCustomMessage(data.message || 'Failed action.', 'error');
                     acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Job'; });
+                    if (currentPendingJobs.some(j => String(j.id) === String(jobId))) {
+                        activeUnacceptedJobIds.add(String(jobId));
+                        startNewJobAlertSound();
+                    }
                 }
             } catch (error) {
                 showCustomMessage('Network error occurred.', 'error');
                 acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Job'; });
+                if (currentPendingJobs.some(j => String(j.id) === String(jobId))) {
+                    activeUnacceptedJobIds.add(String(jobId));
+                    startNewJobAlertSound();
+                }
             }
         }
         document.addEventListener('DOMContentLoaded', updateUI);
