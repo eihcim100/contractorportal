@@ -137,21 +137,22 @@
 
     <!-- Location Permission Denied / Prompt Modal -->
     <div id="location-prompt-modal" class="fixed inset-0 bg-black/55 hidden z-[95] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
-        <div class="dasher-popup-enter bg-white p-6 sm:p-7 rounded-t-3xl sm:rounded-3xl max-w-md w-full border border-[#E7E7E7] shadow-2xl text-center safe-bottom-bar">
+        <div class="dasher-popup-enter bg-white p-6 sm:p-7 rounded-t-3xl sm:rounded-3xl max-w-md w-full border border-[#E7E7E7] shadow-2xl text-center safe-bottom-bar max-h-[92vh] overflow-y-auto">
             <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4 sm:hidden"></div>
             <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#FFF0ED] border border-[#FFD1C7] flex items-center justify-center text-[#FF3008]">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
             </div>
-            <h3 class="text-xl font-black text-[#191919] tracking-tight mb-2">Enable Live Location</h3>
+            <h3 id="location-modal-title" class="text-xl font-black text-[#191919] tracking-tight mb-2">Enable Live Location</h3>
             <p class="text-sm text-[#606060] leading-relaxed mb-4">
                 Sharing your location lets us calculate your real-time driving distance and travel estimate from where you are right now.
             </p>
-            <div id="location-prompt-note" class="text-xs text-[#7C2D12] bg-[#FFF7ED] border border-[#FED7AA] rounded-2xl p-3.5 mb-5 text-left leading-relaxed">
-                Location access is currently denied. We will default to the <strong>home address on your contractor account</strong> until location access is allowed. If your browser blocked the prompt, tap the lock/site icon next to the address bar to allow Location.
+            <div id="location-prompt-note" class="text-xs text-[#7C2D12] bg-[#FFF7ED] border border-[#FED7AA] rounded-2xl p-3.5 mb-5 text-left leading-relaxed space-y-1.5">
+                <p>Location access is currently blocked or off. Until allowed, we will use the <strong>home address on your contractor account</strong>.</p>
+                <p id="location-browser-steps" class="hidden pt-1 border-t border-[#FED7AA]/70 text-[#9A3412]"></p>
             </div>
             <div class="flex gap-3">
-                <button id="location-continue-home-btn" class="w-1/2 bg-[#EFEFEF] hover:bg-[#E4E4E4] text-[#191919] font-bold text-sm py-3.5 px-4 rounded-full transition">Use Home</button>
-                <button id="location-retry-btn" class="w-1/2 dd-btn-red font-bold text-sm py-3.5 px-4 rounded-full shadow-md shadow-[#FF3008]/25">Allow Location</button>
+                <button type="button" id="location-continue-home-btn" class="w-1/2 bg-[#EFEFEF] hover:bg-[#E4E4E4] text-[#191919] font-bold text-sm py-3.5 px-4 rounded-full transition">Use Home</button>
+                <button type="button" id="location-retry-btn" class="w-1/2 dd-btn-red font-bold text-sm py-3.5 px-4 rounded-full shadow-md shadow-[#FF3008]/25">Allow Location</button>
             </div>
         </div>
     </div>
@@ -250,8 +251,8 @@
 
                 <!-- Pill Action Buttons -->
                 <div class="flex gap-3">
-                    <button id="dasher-offer-pass-btn" class="w-1/3 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold text-sm py-3.5 rounded-full transition">Decline</button>
-                    <button id="dasher-offer-accept-btn" class="w-2/3 dd-btn-red font-extrabold text-base py-3.5 rounded-full shadow-lg shadow-[#FF3008]/30">Accept Job</button>
+                    <button type="button" id="dasher-offer-pass-btn" class="w-1/3 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold text-sm py-3.5 rounded-full transition">Decline</button>
+                    <button type="button" id="dasher-offer-accept-btn" class="w-2/3 dd-btn-red font-extrabold text-base py-3.5 rounded-full shadow-lg shadow-[#FF3008]/30">Accept Job</button>
                 </div>
             </div>
         </div>
@@ -269,8 +270,8 @@
                 After accepting this job you will not be able to change the rate of pay. Do you agree to provide <span id="confirm-pkg" class="font-bold text-[#191919]"></span> for <span id="confirm-price" class="font-extrabold text-[#00875A]"></span>?
             </p>
             <div class="flex gap-3">
-                <button id="cancel-accept-btn" class="w-1/2 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold py-3.5 rounded-full transition-colors">Cancel</button>
-                <button id="confirm-accept-btn" class="w-1/2 dd-btn-red font-extrabold py-3.5 rounded-full shadow-lg shadow-[#FF3008]/25">Yes, Accept</button>
+                <button type="button" id="cancel-accept-btn" class="w-1/2 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold py-3.5 rounded-full transition-colors">Cancel</button>
+                <button type="button" id="confirm-accept-btn" class="w-1/2 dd-btn-red font-extrabold py-3.5 rounded-full shadow-lg shadow-[#FF3008]/25">Yes, Accept</button>
             </div>
         </div>
     </div>
@@ -290,18 +291,18 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <button id="sound-toggle-btn" class="bg-[#F5F5F5] hover:bg-[#EBEBEB] border border-[#E7E7E7] text-[#191919] px-3 py-2 rounded-full font-bold transition text-xs flex items-center gap-1.5" title="Toggle Offer Alert Sounds">
+                    <button type="button" id="sound-toggle-btn" class="bg-[#F5F5F5] hover:bg-[#EBEBEB] border border-[#E7E7E7] text-[#191919] px-3 py-2 rounded-full font-bold transition text-xs flex items-center gap-1.5" title="Toggle Offer Alert Sounds">
                         <span id="sound-toggle-icon">🔊</span>
                         <span id="sound-toggle-label" class="hidden sm:inline">Sound On</span>
                     </button>
-                    <button id="logout-button" class="bg-[#F5F5F5] hover:bg-[#EBEBEB] border border-[#E7E7E7] text-[#191919] font-bold py-2 px-3.5 rounded-full transition text-xs">Logout</button>
+                    <button type="button" id="logout-button" class="bg-[#F5F5F5] hover:bg-[#EBEBEB] border border-[#E7E7E7] text-[#191919] font-bold py-2 px-3.5 rounded-full transition text-xs">Logout</button>
                 </div>
             </div>
 
             <!-- Segmented Pill Navigation -->
             <div id="top-nav" class="bg-[#EFEFEF] p-1 rounded-full grid grid-cols-2 gap-1">
-                <button id="nav-jobs" class="nav-btn bg-[#FF3008] text-white py-2.5 px-4 rounded-full font-extrabold text-sm transition shadow-sm">My Jobs</button>
-                <button id="nav-schedule" class="nav-btn text-[#606060] hover:text-[#191919] py-2.5 px-4 rounded-full font-extrabold text-sm transition">My Availability</button>
+                <button type="button" id="nav-jobs" class="nav-btn bg-[#FF3008] text-white py-2.5 px-4 rounded-full font-extrabold text-sm transition shadow-sm">My Jobs</button>
+                <button type="button" id="nav-schedule" class="nav-btn text-[#606060] hover:text-[#191919] py-2.5 px-4 rounded-full font-extrabold text-sm transition">My Availability</button>
             </div>
         </div>
     </header>
@@ -322,7 +323,7 @@
                 <label for="password" class="block text-[#191919] text-xs font-bold uppercase tracking-wide mb-1.5">Password</label>
                 <input type="password" id="password" placeholder="••••••••" class="appearance-none border border-[#D4D4D4] rounded-xl w-full py-3.5 px-4 text-[#191919] bg-[#FAFAFA] focus:bg-white leading-tight focus:outline-none focus:ring-2 focus:ring-[#FF3008] focus:border-transparent transition">
             </div>
-            <button id="login-button" class="dd-btn-red font-extrabold py-4 px-4 rounded-full w-full text-base shadow-lg shadow-[#FF3008]/25">Sign In &amp; Go Online</button>
+            <button type="button" id="login-button" class="dd-btn-red font-extrabold py-4 px-4 rounded-full w-full text-base shadow-lg shadow-[#FF3008]/25">Sign In &amp; Go Online</button>
             <p id="login-message" class="text-[#FF3008] text-xs font-semibold mt-4 text-center"></p>
         </div>
 
@@ -334,8 +335,8 @@
                     <span id="location-status-icon">📍</span>
                     <span id="location-status-text" class="leading-snug">Checking location...</span>
                 </div>
-                <button id="location-banner-action-btn" class="hidden bg-white hover:bg-gray-50 text-[#191919] border border-[#D4D4D4] font-extrabold text-xs px-3.5 py-1.5 rounded-full shadow-xs transition">
-                    Allow Location
+                <button type="button" id="location-banner-action-btn" class="hidden bg-white hover:bg-gray-50 text-[#191919] border border-[#D4D4D4] font-extrabold text-xs px-3.5 py-1.5 rounded-full shadow-xs transition">
+                    Enable Live Location
                 </button>
             </div>
 
@@ -361,7 +362,7 @@
 
             <!-- Sticky Save Button Container -->
             <div class="sticky bottom-3 z-40 safe-bottom-bar">
-                <button id="save-availability-btn" class="w-full dd-btn-red font-extrabold tracking-wide py-4 px-5 rounded-full shadow-xl shadow-[#FF3008]/30 text-base border-2 border-white">
+                <button type="button" id="save-availability-btn" class="w-full dd-btn-red font-extrabold tracking-wide py-4 px-5 rounded-full shadow-xl shadow-[#FF3008]/30 text-base border-2 border-white">
                     Save Availability
                 </button>
             </div>
@@ -413,9 +414,9 @@
 
         // --- LIVE GEOLOCATION STATE & ROUTE CACHE ---
         let liveLocation = null; // { lat, lng, updatedAt }
-        let locationStatus = 'requesting'; // 'requesting' | 'granted' | 'denied' | 'unavailable'
+        let locationStatus = 'prompt'; // 'prompt' | 'requesting' | 'granted' | 'denied' | 'unavailable'
         let locationWatchId = null;
-        let hasShownDeniedPromptThisSession = false;
+        let permissionWatcherAttached = false;
         const geocodeCache = {};
         const liveRouteCache = {};
 
@@ -441,6 +442,39 @@
             return `${mins} min`;
         }
 
+        function getBrowserEnableLocationInstructions(errorMsg = '') {
+            const msgLower = String(errorMsg || '').toLowerCase();
+            if (!window.isSecureContext || msgLower.includes('secure origin')) {
+                return 'This page must be opened over HTTPS for your browser to share GPS location.';
+            }
+            if (msgLower.includes('permissions policy') || msgLower.includes('disabled in this document')) {
+                return 'Location is blocked by the page embed settings. Open this portal directly in Safari or Chrome.';
+            }
+            const ua = navigator.userAgent || '';
+            if (/iPhone|iPad|iPod/i.test(ua)) {
+                return 'iPhone / iPad: Tap the "aA" or site icon in the Safari address bar → Website Settings → Location → Allow, then tap "Check Again". (Also verify Settings → Privacy & Security → Location Services is On.)';
+            }
+            if (/Android/i.test(ua)) {
+                return 'Android: Tap the lock/tune icon next to the URL → Permissions → Location → Allow, then tap "Check Again".';
+            }
+            return 'Browser: Click the lock/site icon next to the address bar → Site Settings → Location → Allow, then click "Check Again".';
+        }
+
+        function setLocationModalLoading(isLoading) {
+            const retryBtn = document.getElementById('location-retry-btn');
+            const homeBtn = document.getElementById('location-continue-home-btn');
+            if (!retryBtn) return;
+            retryBtn.disabled = isLoading;
+            if (homeBtn) homeBtn.disabled = isLoading;
+            if (isLoading) {
+                retryBtn.textContent = 'Checking GPS...';
+                retryBtn.classList.add('opacity-70', 'cursor-wait');
+            } else {
+                retryBtn.classList.remove('opacity-70', 'cursor-wait');
+                retryBtn.textContent = locationStatus === 'denied' ? 'Check Again' : 'Allow Location';
+            }
+        }
+
         function updateLocationStatusUI() {
             const banner = document.getElementById('location-status-banner');
             const icon = document.getElementById('location-status-icon');
@@ -452,9 +486,11 @@
                 if (locationStatus === 'granted' && liveLocation) {
                     loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E6F4EF] text-[#00875A] px-3.5 py-1.5 rounded-full">📍 Live GPS Active</span>`;
                 } else if (locationStatus === 'denied') {
-                    loginPill.innerHTML = `<button type="button" onclick="requestUserLocation(true)" class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#9A3412] border border-[#FED7AA] px-3.5 py-1.5 rounded-full transition">⚠️ Location denied — Using home address (Tap to Allow)</button>`;
+                    loginPill.innerHTML = `<button type="button" onclick="requestUserLocation(true)" class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#9A3412] border border-[#FED7AA] px-3.5 py-1.5 rounded-full transition">⚠️ Location off — Tap to Enable Live Location</button>`;
                 } else if (locationStatus === 'requesting') {
                     loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#F3F4F6] text-[#606060] px-3.5 py-1.5 rounded-full">📡 Requesting live location...</span>`;
+                } else if (locationStatus === 'prompt') {
+                    loginPill.innerHTML = `<button type="button" onclick="requestUserLocation(true)" class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#FFF0ED] hover:bg-[#FFE3DD] text-[#FF3008] border border-[#FFD1C7] px-3.5 py-1.5 rounded-full transition">📍 Tap to Enable Live Location</button>`;
                 } else {
                     loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#F3F4F6] text-[#606060] px-3.5 py-1.5 rounded-full">🏠 Using contractor home address</span>`;
                 }
@@ -477,32 +513,76 @@
             } else if (locationStatus === 'denied') {
                 banner.classList.add('bg-[#FFF7ED]', 'border-[#FED7AA]', 'text-[#9A3412]');
                 icon.textContent = '⚠️';
-                text.textContent = 'Location denied — defaulting to your account home address.';
+                text.textContent = 'Location off — defaulting to your account home address.';
+                actionBtn.textContent = 'Enable Live Location';
                 actionBtn.classList.remove('hidden');
             } else if (locationStatus === 'requesting') {
                 banner.classList.add('bg-white', 'border-[#E7E7E7]', 'text-[#404040]');
                 icon.textContent = '📡';
                 text.textContent = 'Requesting live GPS location for route distances...';
                 actionBtn.classList.add('hidden');
+            } else if (locationStatus === 'prompt') {
+                banner.classList.add('bg-white', 'border-[#E7E7E7]', 'text-[#404040]');
+                icon.textContent = '📍';
+                text.textContent = 'Enable live location for real-time route distances (currently using home address).';
+                actionBtn.textContent = 'Enable Live Location';
+                actionBtn.classList.remove('hidden');
             } else {
                 banner.classList.add('bg-white', 'border-[#E7E7E7]', 'text-[#404040]');
                 icon.textContent = '🏠';
                 text.textContent = 'GPS unavailable — defaulting to your account home address.';
-                actionBtn.classList.add('hidden');
+                actionBtn.textContent = 'Try Again';
+                actionBtn.classList.remove('hidden');
             }
         }
 
-        function showLocationPromptModal() {
+        function showLocationPromptModal(showBrowserSteps = false, errorMsg = '') {
             const modal = document.getElementById('location-prompt-modal');
-            if (modal) modal.classList.remove('hidden');
+            const title = document.getElementById('location-modal-title');
+            const stepsEl = document.getElementById('location-browser-steps');
+            if (!modal) return;
+
+            if (showBrowserSteps) {
+                if (title) title.textContent = 'Location Blocked in Browser';
+                if (stepsEl) {
+                    stepsEl.textContent = getBrowserEnableLocationInstructions(errorMsg);
+                    stepsEl.classList.remove('hidden');
+                }
+            } else {
+                if (title) title.textContent = 'Enable Live Location';
+                if (stepsEl) stepsEl.classList.add('hidden');
+            }
+
+            setLocationModalLoading(false);
+            modal.classList.remove('hidden');
         }
 
         function hideLocationPromptModal() {
             const modal = document.getElementById('location-prompt-modal');
             if (modal) modal.classList.add('hidden');
+            setLocationModalLoading(false);
         }
 
-        function onGeoSuccess(position) {
+        function startLocationWatch() {
+            if (locationWatchId || !navigator.geolocation || !navigator.geolocation.watchPosition) return;
+            locationWatchId = navigator.geolocation.watchPosition(
+                (watchPos) => {
+                    const wLat = watchPos.coords.latitude;
+                    const wLng = watchPos.coords.longitude;
+                    const distMoved = liveLocation ? haversineMiles(liveLocation.lat, liveLocation.lng, wLat, wLng) : 999;
+                    liveLocation = { lat: wLat, lng: wLng, updatedAt: Date.now() };
+                    locationStatus = 'granted';
+                    updateLocationStatusUI();
+                    if (distMoved >= 0.25 && authToken && !jobsSection.classList.contains('hidden')) {
+                        recalculateLiveRoutesForVisibleJobs();
+                    }
+                },
+                () => {},
+                { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 }
+            );
+        }
+
+        function onGeoSuccess(position, isManualRetry = false) {
             const newLat = position.coords.latitude;
             const newLng = position.coords.longitude;
             const prev = liveLocation;
@@ -512,76 +592,144 @@
             locationStatus = 'granted';
             hideLocationPromptModal();
             updateLocationStatusUI();
+            startLocationWatch();
 
-            if (!locationWatchId && navigator.geolocation && navigator.geolocation.watchPosition) {
-                locationWatchId = navigator.geolocation.watchPosition(
-                    (watchPos) => {
-                        const wLat = watchPos.coords.latitude;
-                        const wLng = watchPos.coords.longitude;
-                        const distMoved = liveLocation ? haversineMiles(liveLocation.lat, liveLocation.lng, wLat, wLng) : 999;
-                        liveLocation = { lat: wLat, lng: wLng, updatedAt: Date.now() };
-                        if (distMoved >= 0.25 && authToken && !jobsSection.classList.contains('hidden')) {
-                            recalculateLiveRoutesForVisibleJobs();
-                        }
-                    },
-                    () => {},
-                    { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 }
-                );
-            }
-
-            if (authToken && movedMiles >= 0.25 && !jobsSection.classList.contains('hidden')) {
+            if (authToken && !jobsSection.classList.contains('hidden') && (movedMiles >= 0.25 || isManualRetry)) {
                 fetchJobs();
             }
         }
 
-        function onGeoError(error) {
-            if (error && error.code === 1) {
+        function onGeoError(error, isManualRetry = false) {
+            const code = error && error.code;
+            const errMsg = (error && error.message) || '';
+
+            if (code === 1) {
+                // PERMISSION_DENIED
                 locationStatus = 'denied';
                 liveLocation = null;
                 updateLocationStatusUI();
-                if (!hasShownDeniedPromptThisSession) {
-                    hasShownDeniedPromptThisSession = true;
-                    showLocationPromptModal();
+                if (isManualRetry) {
+                    showLocationPromptModal(true, errMsg);
                 }
             } else {
+                // POSITION_UNAVAILABLE (2) or TIMEOUT (3)
                 locationStatus = 'unavailable';
                 updateLocationStatusUI();
+                if (isManualRetry) {
+                    setLocationModalLoading(false);
+                    const modalOpen = !document.getElementById('location-prompt-modal').classList.contains('hidden');
+                    if (modalOpen) {
+                        showLocationPromptModal(true, 'Could not get a GPS signal right now. Please make sure device Location Services are turned on and try again.');
+                    } else {
+                        showCustomMessage('Could not get a GPS signal right now. Please make sure Location Services are enabled on your device.', 'error');
+                    }
+                }
             }
         }
 
-        function requestUserLocation(isManualRetry = false) {
-            if (!('geolocation' in navigator)) {
-                locationStatus = 'unavailable';
-                updateLocationStatusUI();
-                return;
-            }
-            locationStatus = 'requesting';
-            updateLocationStatusUI();
-
+        function fetchGeoPositionWithFallback(isManualRetry = false) {
             navigator.geolocation.getCurrentPosition(
-                onGeoSuccess,
+                (pos) => onGeoSuccess(pos, isManualRetry),
                 (err) => {
-                    if (err && err.code === 1 && isManualRetry) {
-                        locationStatus = 'denied';
-                        liveLocation = null;
-                        updateLocationStatusUI();
-                        showLocationPromptModal();
+                    if (err && (err.code === 2 || err.code === 3)) {
+                        // Retry with coarse / network location (faster indoors)
+                        navigator.geolocation.getCurrentPosition(
+                            (pos2) => onGeoSuccess(pos2, isManualRetry),
+                            (err2) => onGeoError(err2, isManualRetry),
+                            { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+                        );
                     } else {
-                        onGeoError(err);
+                        onGeoError(err, isManualRetry);
                     }
                 },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
             );
         }
 
-        document.getElementById('location-retry-btn').addEventListener('click', () => {
-            hideLocationPromptModal();
+        async function queryGeoPermissionState() {
+            if (!navigator.permissions || typeof navigator.permissions.query !== 'function') {
+                return null;
+            }
+            try {
+                const permStatus = await navigator.permissions.query({ name: 'geolocation' });
+                if (!permissionWatcherAttached && permStatus) {
+                    permissionWatcherAttached = true;
+                    permStatus.onchange = () => {
+                        if (permStatus.state === 'granted') {
+                            requestUserLocation(false);
+                        } else if (permStatus.state === 'denied') {
+                            locationStatus = 'denied';
+                            liveLocation = null;
+                            updateLocationStatusUI();
+                        } else {
+                            locationStatus = 'prompt';
+                            updateLocationStatusUI();
+                        }
+                    };
+                }
+                return permStatus ? permStatus.state : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function requestUserLocation(isManualRetry = false) {
+            if (!('geolocation' in navigator)) {
+                locationStatus = 'unavailable';
+                updateLocationStatusUI();
+                if (isManualRetry) {
+                    showCustomMessage('Geolocation is not supported by this browser.', 'error');
+                }
+                return;
+            }
+
+            if (!window.isSecureContext) {
+                locationStatus = 'denied';
+                updateLocationStatusUI();
+                if (isManualRetry) {
+                    showLocationPromptModal(true, 'Only secure origins (HTTPS) are allowed');
+                }
+                return;
+            }
+
+            const permState = await queryGeoPermissionState();
+
+            // On automatic page load, only auto-fetch if granted or prompt; don't force error popup on load
+            if (!isManualRetry && permState === 'denied') {
+                locationStatus = 'denied';
+                liveLocation = null;
+                updateLocationStatusUI();
+                return;
+            }
+
+            if (isManualRetry) {
+                const modalOpen = !document.getElementById('location-prompt-modal').classList.contains('hidden');
+                if (modalOpen) {
+                    setLocationModalLoading(true);
+                }
+                // Even if permState === 'denied', still attempt getCurrentPosition on manual click in case browser allows re-check,
+                // and if it returns code 1, onGeoError keeps the modal open with step-by-step instructions.
+                locationStatus = 'requesting';
+                updateLocationStatusUI();
+                fetchGeoPositionWithFallback(true);
+                return;
+            }
+
+            locationStatus = 'requesting';
+            updateLocationStatusUI();
+            fetchGeoPositionWithFallback(false);
+        }
+
+        document.getElementById('location-retry-btn').addEventListener('click', (e) => {
+            e.preventDefault();
             requestUserLocation(true);
         });
-        document.getElementById('location-continue-home-btn').addEventListener('click', () => {
+        document.getElementById('location-continue-home-btn').addEventListener('click', (e) => {
+            e.preventDefault();
             hideLocationPromptModal();
         });
-        document.getElementById('location-banner-action-btn').addEventListener('click', () => {
+        document.getElementById('location-banner-action-btn').addEventListener('click', (e) => {
+            e.preventDefault();
             requestUserLocation(true);
         });
 
@@ -1639,7 +1787,7 @@
                     <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4 sm:hidden"></div>
                     <div class="w-11 h-11 rounded-full ${accent} font-black text-lg flex items-center justify-center mx-auto mb-3">${icon}</div>
                     <p class="text-base font-bold text-[#191919] mb-5 leading-snug">${message}</p>
-                    <button id="message-box-ok" class="dd-btn-red font-extrabold py-3.5 px-4 rounded-full w-full text-sm">OK</button>
+                    <button type="button" id="message-box-ok" class="dd-btn-red font-extrabold py-3.5 px-4 rounded-full w-full text-sm">OK</button>
                 </div>
             `;
             document.body.appendChild(messageBox);
@@ -2231,7 +2379,7 @@
                             </a>` : ''}
                         </div>` : '';
 
-                    // --- PENDING JOB VIEW (V33 Dynamic Pay Engine + DoorDash Card Layout) ---
+                    // --- PENDING JOB VIEW ---
                     if (job.status === 'pending') {
                         currentPendingJobs.push(job);
                         const rolled = rollDynamicOffer(baseMax, transportMax);
@@ -2296,7 +2444,7 @@
                                 <div class="w-full h-1 bg-[#FFE3DD] rounded-full overflow-hidden">
                                     <div id="dyn-bar-${job.id}" class="h-full bg-[#FF3008]" style="width: 100%"></div>
                                 </div>
-                                <button data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" data-offered-base="${rolled.offeredBase.toFixed(2)}" data-offered-transport="${rolled.offeredTransport.toFixed(2)}" class="accept-button w-full dd-btn-red font-extrabold py-3.5 px-5 rounded-full text-base shadow-md shadow-[#FF3008]/20">Accept Job</button>
+                                <button type="button" data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" data-offered-base="${rolled.offeredBase.toFixed(2)}" data-offered-transport="${rolled.offeredTransport.toFixed(2)}" class="accept-button w-full dd-btn-red font-extrabold py-3.5 px-5 rounded-full text-base shadow-md shadow-[#FF3008]/20">Accept Job</button>
                             </div>`;
                             
                     // --- ACCEPTED JOB VIEW ---
@@ -2338,7 +2486,7 @@
                                         </div>
                                         <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white text-[#065F46] px-2 py-0.5 rounded-full">Recorded</span>
                                     </div>
-                                    <button data-job-id="${job.id}" class="call-client-button w-full bg-[#00875A] hover:bg-[#00704A] text-white font-extrabold py-3 px-4 rounded-full text-sm flex items-center justify-center gap-2 transition shadow-sm">
+                                    <button type="button" data-job-id="${job.id}" class="call-client-button w-full bg-[#00875A] hover:bg-[#00704A] text-white font-extrabold py-3 px-4 rounded-full text-sm flex items-center justify-center gap-2 transition shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
                                         Call Client
                                     </button>
@@ -2442,7 +2590,7 @@
                                 
                                 ${job.customer_phone && job.customer_phone !== "N/A" ? `
                                 <div class="mt-4">
-                                    <button data-phone="${job.customer_phone}" data-sms-type="review" class="send-sms-button w-full bg-[#191919] hover:bg-[#333333] text-white font-extrabold py-3.5 px-4 rounded-full text-sm transition shadow-sm">Request Review SMS</button>
+                                    <button type="button" data-phone="${job.customer_phone}" data-sms-type="review" class="send-sms-button w-full bg-[#191919] hover:bg-[#333333] text-white font-extrabold py-3.5 px-4 rounded-full text-sm transition shadow-sm">Request Review SMS</button>
                                     <p class="text-[11px] text-[#606060] font-semibold text-center mt-1.5">5 Star Review Car Photo Earns $12</p>
                                 </div>` : ''}
                                 
