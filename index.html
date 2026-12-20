@@ -100,13 +100,15 @@
                         <span id="dasher-offer-amount" class="text-4xl font-black tracking-tight text-emerald-400 tabular-nums">$0.00</span>
                         <span id="dasher-offer-tip" class="text-sm font-extrabold text-amber-300 bg-white/10 px-2.5 py-1 rounded-lg">+ TIPS</span>
                     </div>
-                    <p class="text-[11px] text-slate-400 font-semibold mt-1 uppercase tracking-wide">Guaranteed Base Pay + Tips</p>
+                    <p id="dasher-offer-breakdown" class="text-xs text-slate-300 font-semibold mt-2"></p>
+                    <p class="text-[10px] text-slate-400 font-semibold mt-1 uppercase tracking-wide">Offered Base + Transportation + 100% Full Tip</p>
                 </div>
 
                 <!-- Job Details -->
                 <div class="space-y-2 mb-5 text-sm text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200">
                     <p id="dasher-offer-vehicle" class="text-lg font-extrabold text-slate-900 leading-tight"></p>
                     <p><strong>Service:</strong> <span id="dasher-offer-service"></span></p>
+                    <p id="dasher-offer-route-row" class="hidden"><strong>Travel:</strong> <span id="dasher-offer-route" class="font-semibold text-slate-900"></span></p>
                     <p><strong>Zip Code:</strong> <span id="dasher-offer-zip"></span></p>
                     <p><strong>When:</strong> <span id="dasher-offer-when"></span></p>
                 </div>
@@ -243,6 +245,8 @@
         let currentMessageBox = null;
         let pendingAcceptJobId = null; 
         let pendingAcceptRate = null;
+        let pendingAcceptBaseRate = null;
+        let pendingAcceptTransportRate = null;
         let isAvailabilityDirty = false;
         let contactUnlockTimeout = null;
 
@@ -274,57 +278,132 @@
             return match ? parseFloat(match[0]) : 0;
         }
 
-        // Separates 100% base pay from static tip text (defaults to "+ TIPS" if no custom tip text is specified)
+        /**
+         * Extracts static baseMax, transportMax, and static tipSuffix from a job.
+         * Supports:
+         *   1) Structured backend fields: base_pay_60_pct / base_pay, transportation_bump_amount / transportation_fee, tips
+         *   2) 3-part pay string: "$120 base pay + $58 Transportation + $70 TIPS"
+         *   3) 2-part pay string: "$200 + $50 TIP"
+         *   4) Single number or contractor_expense fallback
+         */
         function parsePayComponents(job) {
             const rawPay = String(job.pay || '').trim();
             const expenseNum = parseFloat(job.contractor_expense);
 
-            let basePay = 0;
+            let baseMax = 0;
+            let transportMax = 0;
             let tipSuffix = '+ TIPS';
 
+            // 1) Check structured fields first (if provided by backend)
+            const structBase = parseFloat(
+                job.base_pay_60_pct !== undefined ? job.base_pay_60_pct :
+                (job.base_pay !== undefined ? job.base_pay : NaN)
+            );
+            const structTransport = parseFloat(
+                job.transportation_bump_amount !== undefined ? job.transportation_bump_amount :
+                (job.transportation_fee !== undefined ? job.transportation_fee :
+                (job.transportation_pay !== undefined ? job.transportation_pay : NaN))
+            );
+
+            if (!isNaN(structBase) && structBase > 0) {
+                baseMax = structBase;
+                transportMax = (!isNaN(structTransport) && structTransport > 0) ? structTransport : 0;
+            }
+
+            // Extract static tip text if provided separately
+            if (job.tips && String(job.tips).trim() !== '' && String(job.tips).trim().toUpperCase() !== 'N/A') {
+                const cleanTip = String(job.tips).trim().replace(/^\+\s*/, '');
+                tipSuffix = `+ ${cleanTip}`;
+            }
+
+            // 2) Parse job.pay string if needed
             if (rawPay && rawPay !== 'N/A' && rawPay !== '0' && rawPay !== '0.00') {
-                const plusIdx = rawPay.indexOf('+');
-                if (plusIdx !== -1) {
-                    const leftPart = rawPay.slice(0, plusIdx).trim();
-                    const rightPart = rawPay.slice(plusIdx + 1).trim();
-                    basePay = extractFirstNumber(leftPart);
-                    if (rightPart) {
-                        tipSuffix = `+ ${rightPart}`;
+                const parts = rawPay.split('+').map(p => p.trim()).filter(Boolean);
+
+                if (parts.length >= 3) {
+                    // Format: "$120 base pay + $58 Transportation + $70 TIPS"
+                    if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
+                    if (transportMax <= 0) transportMax = extractFirstNumber(parts[1]);
+                    const tipText = parts.slice(2).join(' + ').trim();
+                    if (!job.tips && tipText) tipSuffix = `+ ${tipText}`;
+                } else if (parts.length === 2) {
+                    const p1Lower = parts[0].toLowerCase();
+                    const p2Lower = parts[1].toLowerCase();
+
+                    if (p2Lower.includes('transport')) {
+                        if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
+                        if (transportMax <= 0) transportMax = extractFirstNumber(parts[1]);
+                    } else {
+                        if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
+                        if (!job.tips && parts[1]) tipSuffix = `+ ${parts[1]}`;
                     }
-                } else {
-                    basePay = extractFirstNumber(rawPay);
+                    if (p1Lower.includes('transport') && transportMax <= 0) {
+                        transportMax = extractFirstNumber(parts[0]);
+                    }
+                } else if (parts.length === 1) {
+                    if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
                 }
             }
 
-            if (!basePay || basePay <= 0) {
-                basePay = (!isNaN(expenseNum) && expenseNum > 0) ? expenseNum : 120.0;
+            if (baseMax <= 0) {
+                baseMax = (!isNaN(expenseNum) && expenseNum > 0) ? expenseNum : 120.0;
             }
 
-            return { basePay, tipSuffix };
+            return {
+                baseMax: Math.round(baseMax * 100) / 100,
+                transportMax: Math.round(transportMax * 100) / 100,
+                tipSuffix
+            };
         }
 
-        // Generates a random offer between 60% and 100% of basePay (rounded cleanly to $0.50 increments)
-        function rollDynamicOffer(basePay) {
-            const pct = 0.60 + Math.random() * 0.40;
-            let raw = basePay * pct;
-            let rounded = Math.round(raw * 2) / 2;
-            const minPay = Math.round(basePay * 0.60 * 100) / 100;
-            const maxPay = Math.round(basePay * 100) / 100;
-            if (rounded < minPay) rounded = minPay;
-            if (rounded > maxPay) rounded = maxPay;
+        function roundComponentOffer(maxAmount, minRatio) {
+            if (!maxAmount || maxAmount <= 0) return 0;
+            const pct = minRatio + Math.random() * (1.0 - minRatio);
+            const raw = maxAmount * pct;
+            let rounded = Math.round(raw * 2) / 2; // clean $0.50 increments
+            const minVal = Math.round(maxAmount * minRatio * 100) / 100;
+            const maxVal = Math.round(maxAmount * 100) / 100;
+            if (rounded < minVal) rounded = minVal;
+            if (rounded > maxVal) rounded = maxVal;
+            return parseFloat(rounded.toFixed(2));
+        }
+
+        /**
+         * Randomizes:
+         *   - Base Pay: 70% to 100% of baseMax
+         *   - Transportation Fee: 50% to 100% of transportMax
+         *   - Tip remains static and unchanged
+         */
+        function rollDynamicOffer(baseMax, transportMax) {
+            const offeredBase = roundComponentOffer(baseMax, 0.70);
+            const offeredTransport = roundComponentOffer(transportMax, 0.50);
+            const totalOffer = parseFloat((offeredBase + offeredTransport).toFixed(2));
+            const maxPossible = baseMax + transportMax;
+            const pct = maxPossible > 0 ? Math.round((totalOffer / maxPossible) * 100) : 100;
+
             return {
-                amount: parseFloat(rounded.toFixed(2)),
-                pct: Math.round((rounded / basePay) * 100)
+                offeredBase,
+                offeredTransport,
+                amount: totalOffer,
+                pct
             };
         }
 
         function getTierBadge(pct) {
             if (pct >= 90) {
                 return { text: '🔥 PEAK PAY BOOST', classes: 'bg-red-500 text-white' };
-            } else if (pct >= 75) {
+            } else if (pct >= 78) {
                 return { text: '⚡ HIGH DEMAND', classes: 'bg-amber-400 text-slate-950' };
             }
             return { text: 'STANDARD OFFER', classes: 'bg-slate-600 text-white' };
+        }
+
+        function formatOfferBreakdown(offeredBase, offeredTransport, tipSuffix) {
+            const cleanTip = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
+            if (offeredTransport > 0) {
+                return `Base: $${offeredBase.toFixed(2)} + Transport: $${offeredTransport.toFixed(2)} + ${cleanTip}`;
+            }
+            return `Base Pay: $${offeredBase.toFixed(2)} + ${cleanTip} (100% Yours)`;
         }
 
         function updateCardOfferUI(jobId, animate = true) {
@@ -332,6 +411,7 @@
             if (!state) return;
 
             const amountEl = document.getElementById(`dyn-amount-${jobId}`);
+            const breakdownEl = document.getElementById(`dyn-breakdown-${jobId}`);
             const tierEl = document.getElementById(`dyn-tier-${jobId}`);
             const acceptBtn = document.querySelector(`.accept-button[data-job-id="${jobId}"]`);
             const barEl = document.getElementById(`dyn-bar-${jobId}`);
@@ -344,6 +424,9 @@
                     amountEl.classList.add('pay-pop-animate');
                 }
             }
+            if (breakdownEl) {
+                breakdownEl.textContent = formatOfferBreakdown(state.offeredBase, state.offeredTransport, state.tipSuffix);
+            }
             if (tierEl) {
                 const badge = getTierBadge(state.pct);
                 tierEl.textContent = badge.text;
@@ -353,6 +436,8 @@
                 const displayFull = `${state.currentOffer.toFixed(2)} ${state.tipSuffix}`;
                 acceptBtn.dataset.price = `$${displayFull}`;
                 acceptBtn.dataset.offeredRate = state.currentOffer.toFixed(2);
+                acceptBtn.dataset.offeredBase = state.offeredBase.toFixed(2);
+                acceptBtn.dataset.offeredTransport = state.offeredTransport.toFixed(2);
             }
             if (barEl && animate) {
                 barEl.style.transition = 'none';
@@ -380,7 +465,9 @@
                 Object.keys(dynamicOffers).forEach(jobId => {
                     const st = dynamicOffers[jobId];
                     if (now >= st.nextRefreshAt) {
-                        const rolled = rollDynamicOffer(st.basePay);
+                        const rolled = rollDynamicOffer(st.baseMax, st.transportMax);
+                        st.offeredBase = rolled.offeredBase;
+                        st.offeredTransport = rolled.offeredTransport;
                         st.currentOffer = rolled.amount;
                         st.pct = rolled.pct;
                         st.cycleMs = OFFER_INTERVAL_MS;
@@ -413,8 +500,8 @@
         }
 
         function openDasherOfferPopup(job) {
-            const { basePay, tipSuffix } = parsePayComponents(job);
-            const rolled = rollDynamicOffer(basePay);
+            const { baseMax, transportMax, tipSuffix } = parsePayComponents(job);
+            const rolled = rollDynamicOffer(baseMax, transportMax);
             const badge = getTierBadge(rolled.pct);
 
             const jobYear = String(job.vehicle_year || job.year || '').trim();
@@ -426,6 +513,8 @@
                 jobId: job.id,
                 pkg: job.service_level || 'Detail Service',
                 offeredRate: rolled.amount,
+                offeredBase: rolled.offeredBase,
+                offeredTransport: rolled.offeredTransport,
                 displayPrice: `$${rolled.amount.toFixed(2)} ${tipSuffix}`
             };
 
@@ -434,11 +523,32 @@
             tierEl.className = `inline-block text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2 ${badge.classes}`;
 
             document.getElementById('dasher-offer-amount').textContent = `$${rolled.amount.toFixed(2)}`;
-            const tipEl = document.getElementById('dasher-offer-tip');
-            tipEl.textContent = tipSuffix;
+            document.getElementById('dasher-offer-tip').textContent = tipSuffix;
+            document.getElementById('dasher-offer-breakdown').textContent = formatOfferBreakdown(
+                rolled.offeredBase,
+                rolled.offeredTransport,
+                tipSuffix
+            );
 
             document.getElementById('dasher-offer-vehicle').textContent = mainTitle;
             document.getElementById('dasher-offer-service').textContent = job.service_level || 'Detailing';
+
+            const routeRow = document.getElementById('dasher-offer-route-row');
+            const routeTextEl = document.getElementById('dasher-offer-route');
+            const distParts = [];
+            if (job.distance_miles !== null && job.distance_miles !== undefined && job.distance_miles !== '') {
+                distParts.push(`${job.distance_miles} miles`);
+            }
+            if (job.driving_time && job.driving_time !== 'N/A') {
+                distParts.push(`${job.driving_time} drive`);
+            }
+            if (distParts.length > 0) {
+                routeTextEl.textContent = distParts.join(' • ');
+                routeRow.classList.remove('hidden');
+            } else {
+                routeRow.classList.add('hidden');
+            }
+
             document.getElementById('dasher-offer-zip').textContent = job.zip_code || 'N/A';
             document.getElementById('dasher-offer-when').textContent = `${formatAppointmentDate(job.appointment_date)} at ${formatAppointmentTime(job.appointment_time)}`;
 
@@ -482,7 +592,14 @@
             if (!currentPopupOffer) return;
             const offer = currentPopupOffer;
             closeDasherOfferPopup();
-            showAcceptModal(offer.jobId, offer.pkg, offer.displayPrice, offer.offeredRate);
+            showAcceptModal(
+                offer.jobId,
+                offer.pkg,
+                offer.displayPrice,
+                offer.offeredRate,
+                offer.offeredBase,
+                offer.offeredTransport
+            );
         });
 
         // --- BROWSER NAVIGATION GUARD ---
@@ -693,7 +810,6 @@
                 }
             });
 
-            // Cap single timeout to 12 hours to avoid 32-bit timer overflow
             if (earliestDelayMs !== null && earliestDelayMs <= 12 * 60 * 60 * 1000) {
                 contactUnlockTimeout = setTimeout(() => {
                     const onJobsTab = !jobsSection.classList.contains('hidden');
@@ -1044,7 +1160,7 @@
                     const serviceLevelStr = String(job.service_level || '').trim();
                     const estTimeStr = String(job.estimated_time || '').trim();
 
-                    const { basePay, tipSuffix } = parsePayComponents(job);
+                    const { baseMax, transportMax, tipSuffix } = parsePayComponents(job);
 
                     let mainTitle = [jobYear, jobMake, jobModel].filter(s => s && s !== "N/A").join(' ');
                     mainTitle = mainTitle.trim() || dealName || "Untitled Job";
@@ -1079,14 +1195,20 @@
                             </div>`;
                     }
 
-                    // --- PENDING JOB VIEW (Dynamic 60%-100% Dasher Offer) ---
+                    const hasDistance = job.distance_miles !== null && job.distance_miles !== undefined && job.distance_miles !== '';
+                    const hasDriveTime = job.driving_time && job.driving_time !== 'N/A';
+
+                    // --- PENDING JOB VIEW (70%-100% Base + 50%-100% Transportation + Static Full Tip) ---
                     if (job.status === 'pending') {
                         currentPendingJobs.push(job);
-                        const rolled = rollDynamicOffer(basePay);
+                        const rolled = rollDynamicOffer(baseMax, transportMax);
                         const cycleMs = OFFER_INTERVAL_MS;
                         dynamicOffers[job.id] = {
-                            basePay,
+                            baseMax,
+                            transportMax,
                             tipSuffix,
+                            offeredBase: rolled.offeredBase,
+                            offeredTransport: rolled.offeredTransport,
                             currentOffer: rolled.amount,
                             pct: rolled.pct,
                             cycleMs,
@@ -1100,6 +1222,8 @@
                                 <h3 class="text-xl font-semibold text-gray-900 mb-3">${mainTitle}</h3>
                                 <div class="space-y-2 mb-4 text-gray-700">
                                     ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<p><strong>Service:</strong> ${serviceLevelStr}</p>` : ''}
+                                    ${hasDistance ? `<p><strong>Distance:</strong> ${job.distance_miles} miles</p>` : ''}
+                                    ${hasDriveTime ? `<p><strong>Est. Driving Time:</strong> ${job.driving_time}</p>` : ''}
                                     ${job.zip_code && job.zip_code !== "N/A" ? `<p><strong>Zip:</strong> ${job.zip_code}</p>` : ''}
                                     ${job.appointment_date && job.appointment_date !== "N/A" ? `<p><strong>Date:</strong> ${formatAppointmentDate(job.appointment_date)}</p>` : ''}
                                     ${job.appointment_time && job.appointment_time !== "N/A" ? `<p><strong>Time:</strong> ${formatAppointmentTime(job.appointment_time)}</p>` : ''}
@@ -1114,9 +1238,12 @@
                                     <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Live Offer</span>
                                 </div>
 
-                                <div class="flex items-baseline justify-center gap-2 flex-wrap py-1">
-                                    <span id="dyn-amount-${job.id}" class="text-3xl font-black text-emerald-400 tabular-nums">$${rolled.amount.toFixed(2)}</span>
-                                    <span class="text-sm font-extrabold text-amber-300 bg-white/10 px-2.5 py-1 rounded-lg">${tipSuffix}</span>
+                                <div class="text-center space-y-1 py-1">
+                                    <div class="flex items-baseline justify-center gap-2 flex-wrap">
+                                        <span id="dyn-amount-${job.id}" class="text-3xl font-black text-emerald-400 tabular-nums">$${rolled.amount.toFixed(2)}</span>
+                                        <span class="text-sm font-extrabold text-amber-300 bg-white/10 px-2.5 py-1 rounded-lg">${tipSuffix}</span>
+                                    </div>
+                                    <p id="dyn-breakdown-${job.id}" class="text-xs text-slate-300 font-semibold">${formatOfferBreakdown(rolled.offeredBase, rolled.offeredTransport, tipSuffix)}</p>
                                 </div>
 
                                 <div class="w-full h-1 bg-slate-700 rounded-full overflow-hidden">
@@ -1124,7 +1251,7 @@
                                 </div>
 
                                 <div class="pt-1">
-                                    <button data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" class="accept-button w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:shadow-outline transition duration-300 ease-in-out">Accept Job</button>
+                                    <button data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" data-offered-base="${rolled.offeredBase.toFixed(2)}" data-offered-transport="${rolled.offeredTransport.toFixed(2)}" class="accept-button w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:shadow-outline transition duration-300 ease-in-out">Accept Job</button>
                                 </div>
                             </div>`;
                             
@@ -1133,9 +1260,10 @@
                         acceptedJobs.push(job);
 
                         const cachedRate = localStorage.getItem(`acceptedRate_${job.id}`);
+                        const fallbackTotal = baseMax + transportMax;
                         const resolvedRate = (job.accepted_pay_rate !== null && job.accepted_pay_rate !== undefined && parseFloat(job.accepted_pay_rate) > 0)
                             ? parseFloat(job.accepted_pay_rate)
-                            : (cachedRate && parseFloat(cachedRate) > 0 ? parseFloat(cachedRate) : basePay);
+                            : (cachedRate && parseFloat(cachedRate) > 0 ? parseFloat(cachedRate) : fallbackTotal);
 
                         const acceptedDisplay = `$${resolvedRate.toFixed(2)} ${tipSuffix}`;
 
@@ -1221,6 +1349,7 @@
                                     <h4 class="text-xs uppercase text-gray-500 font-semibold mb-2">When & Where</h4>
                                     <div class="text-gray-700 space-y-2">
                                         ${largeAppointmentInfo}
+                                        ${hasDistance || hasDriveTime ? `<div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg><span>${[hasDistance ? `${job.distance_miles} miles` : '', hasDriveTime ? `${job.driving_time} drive` : ''].filter(Boolean).join(' • ')}</span></div>` : ''}
                                         ${job.zip_code && job.zip_code !== "N/A" ? `<div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg><span>${job.zip_code}</span></div>` : ''}
                                         ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<div class="flex items-center text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg><span>${serviceLevelStr}</span></div>` : ''}
                                     </div>
@@ -1275,7 +1404,9 @@
                     const pkg = button.dataset.package;
                     const price = button.dataset.price;
                     const offeredRate = parseFloat(button.dataset.offeredRate);
-                    showAcceptModal(jobId, pkg, price, offeredRate);
+                    const offeredBase = parseFloat(button.dataset.offeredBase);
+                    const offeredTransport = parseFloat(button.dataset.offeredTransport);
+                    showAcceptModal(jobId, pkg, price, offeredRate, offeredBase, offeredTransport);
                 });
             });
 
@@ -1298,9 +1429,11 @@
             startDynamicPayEngine();
         }
 
-        function showAcceptModal(jobId, pkg, price, offeredRate) {
+        function showAcceptModal(jobId, pkg, price, offeredRate, offeredBase = null, offeredTransport = null) {
             pendingAcceptJobId = jobId;
             pendingAcceptRate = offeredRate;
+            pendingAcceptBaseRate = offeredBase;
+            pendingAcceptTransportRate = offeredTransport;
             document.getElementById('confirm-pkg').textContent = pkg;
             document.getElementById('confirm-price').textContent = price;
             document.getElementById('accept-confirm-modal').classList.remove('hidden');
@@ -1310,20 +1443,26 @@
             document.getElementById('accept-confirm-modal').classList.add('hidden');
             pendingAcceptJobId = null;
             pendingAcceptRate = null;
+            pendingAcceptBaseRate = null;
+            pendingAcceptTransportRate = null;
         });
 
         document.getElementById('confirm-accept-btn').addEventListener('click', () => {
             if (pendingAcceptJobId) {
                 const jobId = pendingAcceptJobId;
                 const rate = pendingAcceptRate;
+                const baseRate = pendingAcceptBaseRate;
+                const transportRate = pendingAcceptTransportRate;
                 document.getElementById('accept-confirm-modal').classList.add('hidden');
                 pendingAcceptJobId = null;
                 pendingAcceptRate = null;
-                handleJobAction(jobId, 'accept', rate);
+                pendingAcceptBaseRate = null;
+                pendingAcceptTransportRate = null;
+                handleJobAction(jobId, 'accept', rate, baseRate, transportRate);
             }
         });
 
-        async function handleJobAction(jobId, actionType, acceptedRate = null) {
+        async function handleJobAction(jobId, actionType, acceptedRate = null, acceptedBaseRate = null, acceptedTransportRate = null) {
             if (!authToken) return showCustomMessage('You must be logged in.', 'error');
             
             const acceptBtns = document.querySelectorAll(`button.accept-button[data-job-id="${jobId}"]`);
@@ -1336,7 +1475,14 @@
             };
             if (actionType === 'accept' && acceptedRate !== null && !isNaN(acceptedRate)) {
                 localStorage.setItem(`acceptedRate_${jobId}`, acceptedRate.toFixed(2));
-                fetchOptions.body = JSON.stringify({ accepted_pay_rate: acceptedRate });
+                const payload = { accepted_pay_rate: acceptedRate };
+                if (acceptedBaseRate !== null && !isNaN(acceptedBaseRate)) {
+                    payload.accepted_base_pay = acceptedBaseRate;
+                }
+                if (acceptedTransportRate !== null && !isNaN(acceptedTransportRate)) {
+                    payload.accepted_transportation_pay = acceptedTransportRate;
+                }
+                fetchOptions.body = JSON.stringify(payload);
             }
 
             try { 
