@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Contractor Dasher Portal</title>
+    <title>Michie Detailing Jobs</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
@@ -32,7 +32,7 @@
             padding-bottom: env(safe-area-inset-bottom);
         }
 
-        /* Subtle background texture under clean Dasher surface */
+        /* Subtle background texture under clean card surface */
         body::before {
             content: '';
             position: fixed;
@@ -82,7 +82,7 @@
             font-size: 16px !important;
         }
 
-        /* DoorDash Offer & Map Animations */
+        /* Offer & Map Animations */
         @keyframes payPop {
             0% { transform: scale(1); }
             40% { transform: scale(1.07); }
@@ -117,7 +117,7 @@
             animation: routeDashFlow 1.2s linear infinite;
         }
 
-        /* DoorDash-style crisp light vector map backdrop */
+        /* Crisp light vector map backdrop */
         .mini-map-bg {
             background-color: #F4F6F8;
             background-image:
@@ -144,7 +144,7 @@
             </div>
             <h3 class="text-xl font-black text-[#191919] tracking-tight mb-2">Enable Live Location</h3>
             <p class="text-sm text-[#606060] leading-relaxed mb-4">
-                Sharing your location lets us calculate your real-time driving distance and transportation bonus from where you are right now.
+                Sharing your location lets us calculate your real-time driving distance and travel estimate from where you are right now.
             </p>
             <div id="location-prompt-note" class="text-xs text-[#7C2D12] bg-[#FFF7ED] border border-[#FED7AA] rounded-2xl p-3.5 mb-5 text-left leading-relaxed">
                 Location access is currently denied. We will default to the <strong>home address on your contractor account</strong> until location access is allowed. If your browser blocked the prompt, tap the lock/site icon next to the address bar to allow Location.
@@ -156,10 +156,10 @@
         </div>
     </div>
 
-    <!-- DoorDash-style Random Incoming Offer Bottom Sheet / Popup -->
+    <!-- Random Incoming Offer Bottom Sheet / Popup -->
     <div id="dasher-offer-modal" class="fixed inset-0 bg-black/60 hidden z-[90] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
         <div class="dasher-popup-enter bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-[#E7E7E7] safe-bottom-bar max-h-[94vh] overflow-y-auto">
-            <!-- DoorDash Header Bar -->
+            <!-- Header Bar -->
             <div class="bg-[#FF3008] text-white px-5 pt-2.5 pb-3.5">
                 <div class="w-10 h-1 bg-white/40 rounded-full mx-auto mb-2.5 sm:hidden"></div>
                 <div class="flex items-center justify-between">
@@ -179,7 +179,7 @@
             </div>
 
             <div class="p-4 sm:p-5">
-                <!-- DoorDash-Style Mini Route Map & Distance Pop -->
+                <!-- Mini Route Map & Distance Pop -->
                 <div class="mini-map-bg rounded-2xl p-3.5 mb-3.5 border border-[#E2E8F0] relative overflow-hidden">
                     <div class="flex items-center justify-between relative z-10">
                         <!-- Origin Pin (You) -->
@@ -217,7 +217,7 @@
                     </div>
                 </div>
 
-                <!-- DoorDash Payout Hero -->
+                <!-- Payout Hero -->
                 <div class="bg-[#FAFAFA] rounded-2xl p-4 mb-3.5 text-center border border-[#E7E7E7] relative overflow-hidden">
                     <div id="dasher-offer-tier" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 bg-[#FEF3C7] text-[#92400E]">
                         ⚡ HIGH DEMAND
@@ -248,10 +248,10 @@
                     <p class="flex justify-between gap-2"><span class="text-[#767676]">When</span><span id="dasher-offer-when" class="font-semibold text-[#191919] text-right"></span></p>
                 </div>
 
-                <!-- DoorDash Pill Action Buttons -->
+                <!-- Pill Action Buttons -->
                 <div class="flex gap-3">
                     <button id="dasher-offer-pass-btn" class="w-1/3 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold text-sm py-3.5 rounded-full transition">Decline</button>
-                    <button id="dasher-offer-accept-btn" class="w-2/3 dd-btn-red font-extrabold text-base py-3.5 rounded-full shadow-lg shadow-[#FF3008]/30">Accept</button>
+                    <button id="dasher-offer-accept-btn" class="w-2/3 dd-btn-red font-extrabold text-base py-3.5 rounded-full shadow-lg shadow-[#FF3008]/30">Accept Job</button>
                 </div>
             </div>
         </div>
@@ -275,14 +275,14 @@
         </div>
     </div>
 
-    <!-- Sticky Dasher App Top Bar (Visible when logged in) -->
+    <!-- Sticky App Top Bar (Visible when logged in) -->
     <header id="dasher-header" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E7E7E7] shadow-xs">
         <div class="max-w-xl mx-auto px-4 pt-3 pb-2.5">
             <div class="flex items-center justify-between gap-2 mb-3">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#FF3008] text-white font-black text-sm shadow-sm flex-shrink-0">D</span>
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#FF3008] text-white font-black text-sm shadow-sm flex-shrink-0">M</span>
                     <div class="min-w-0">
-                        <h1 class="text-base sm:text-lg font-black text-[#191919] tracking-tight leading-none truncate">Dasher Portal</h1>
+                        <h1 class="text-base sm:text-lg font-black text-[#191919] tracking-tight leading-none truncate">Michie Detailing Jobs</h1>
                         <div class="flex items-center gap-1.5 mt-1">
                             <span class="w-2 h-2 rounded-full bg-[#FF3008] animate-pulse"></span>
                             <span class="text-[11px] font-bold text-[#FF3008] uppercase tracking-wide">Live Market Offers</span>
@@ -298,7 +298,7 @@
                 </div>
             </div>
 
-            <!-- DoorDash Segmented Pill Navigation -->
+            <!-- Segmented Pill Navigation -->
             <div id="top-nav" class="bg-[#EFEFEF] p-1 rounded-full grid grid-cols-2 gap-1">
                 <button id="nav-jobs" class="nav-btn bg-[#FF3008] text-white py-2.5 px-4 rounded-full font-extrabold text-sm transition shadow-sm">My Jobs</button>
                 <button id="nav-schedule" class="nav-btn text-[#606060] hover:text-[#191919] py-2.5 px-4 rounded-full font-extrabold text-sm transition">My Availability</button>
@@ -312,7 +312,7 @@
         <!-- Login Section -->
         <div id="login-section" class="dd-card rounded-3xl p-6 sm:p-8 mt-4 sm:mt-8">
             <img src="https://res.cloudinary.com/dvrljjtdr/image/upload/v1761924705/Gemini_Generated_Image_bov797bov797bov7_ooqpjf.png" alt="Company Logo" class="w-64 sm:w-72 mx-auto mb-5">
-            <h2 class="text-2xl font-black text-[#191919] tracking-tight mb-3 text-center">Contractor Sign In</h2>
+            <h2 class="text-2xl font-black text-[#191919] tracking-tight mb-3 text-center">Michie Detailing Jobs</h2>
             <div id="login-location-pill" class="mb-6 flex items-center justify-center"></div>
             <div class="mb-4">
                 <label for="username" class="block text-[#191919] text-xs font-bold uppercase tracking-wide mb-1.5">Email Address</label>
@@ -350,7 +350,7 @@
             <div class="dd-card rounded-2xl p-4 sm:p-5 mb-4">
                 <h3 class="text-lg font-black text-[#191919] tracking-tight mb-1.5">Manage Schedule</h3>
                 <p class="text-xs sm:text-sm text-[#606060] leading-relaxed">
-                    Tap hours you're free to dash over the next 7 days. Unchecked hours mark you unavailable.
+                    Tap hours you're free to accept jobs over the next 7 days. Unchecked hours mark you unavailable.
                     <span class="block mt-1.5 text-[#FF3008] font-bold">Note: Within 48 hours (or days with an accepted job), you can add hours, but committed slots are locked.</span>
                 </p>
             </div>
@@ -411,7 +411,7 @@
         let jobPollInterval = null;
         let lastJobsSignature = '';
 
-        // --- LIVE GEOLOCATION STATE & ROUTE CACHE (FROM V32) ---
+        // --- LIVE GEOLOCATION STATE & ROUTE CACHE ---
         let liveLocation = null; // { lat, lng, updatedAt }
         let locationStatus = 'requesting'; // 'requesting' | 'granted' | 'denied' | 'unavailable'
         let locationWatchId = null;
@@ -699,7 +699,7 @@
                     ].filter(Boolean).join(' • ');
                 }
 
-                // Update transportationMax from live driving distance if backend didn't already use live_location
+                // Update internal transportationMax from live driving distance if backend didn't already use live_location
                 const state = dynamicOffers[job.id];
                 if (state && job.location_source !== 'live_location') {
                     const structMaxTransport = parseFloat(job.max_transportation_bonus);
@@ -2205,7 +2205,7 @@
                         hasDriveTime ? `${job.driving_time}` : ''
                     ].filter(Boolean);
 
-                    // DoorDash Light Map Strip
+                    // Light Map Strip
                     const mapPopBadgeHTML = (distanceRouteParts.length > 0 || cityStr !== 'N/A' || zip5) ? `
                         <div class="mini-map-bg rounded-2xl p-3 mb-3.5 border border-[#E2E8F0] flex items-center justify-between gap-2 text-[#191919]">
                             <div class="flex items-center gap-2.5 min-w-0">
@@ -2231,7 +2231,7 @@
                             </a>` : ''}
                         </div>` : '';
 
-                    // --- PENDING JOB VIEW (DoorDash Dasher Offer Card + V33 Dynamic Pay Engine) ---
+                    // --- PENDING JOB VIEW (V33 Dynamic Pay Engine + DoorDash Card Layout) ---
                     if (job.status === 'pending') {
                         currentPendingJobs.push(job);
                         const rolled = rollDynamicOffer(baseMax, transportMax);
@@ -2296,7 +2296,7 @@
                                 <div class="w-full h-1 bg-[#FFE3DD] rounded-full overflow-hidden">
                                     <div id="dyn-bar-${job.id}" class="h-full bg-[#FF3008]" style="width: 100%"></div>
                                 </div>
-                                <button data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" data-offered-base="${rolled.offeredBase.toFixed(2)}" data-offered-transport="${rolled.offeredTransport.toFixed(2)}" class="accept-button w-full dd-btn-red font-extrabold py-3.5 px-5 rounded-full text-base shadow-md shadow-[#FF3008]/20">Accept Order</button>
+                                <button data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" data-offered-base="${rolled.offeredBase.toFixed(2)}" data-offered-transport="${rolled.offeredTransport.toFixed(2)}" class="accept-button w-full dd-btn-red font-extrabold py-3.5 px-5 rounded-full text-base shadow-md shadow-[#FF3008]/20">Accept Job</button>
                             </div>`;
                             
                     // --- ACCEPTED JOB VIEW ---
@@ -2591,7 +2591,7 @@
                 else {
                     const data = await response.json();
                     showCustomMessage(data.message || 'Failed action.', 'error');
-                    acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Order'; });
+                    acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Job'; });
                     if (currentPendingJobs.some(j => String(j.id) === String(jobId))) {
                         activeUnacceptedJobIds.add(String(jobId));
                         startNewJobAlertSound();
@@ -2599,7 +2599,7 @@
                 }
             } catch (error) {
                 showCustomMessage('Network error occurred.', 'error');
-                acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Order'; });
+                acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Job'; });
                 if (currentPendingJobs.some(j => String(j.id) === String(jobId))) {
                     activeUnacceptedJobIds.add(String(jobId));
                     startNewJobAlertSound();
