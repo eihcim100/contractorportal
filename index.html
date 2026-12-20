@@ -2,58 +2,90 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contractor Job Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Contractor Dasher Portal</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            position: relative; 
-            z-index: 1; 
+        :root {
+            --dd-red: #FF3008;
+            --dd-red-hover: #E02400;
+            --dd-ink: #191919;
+            --dd-muted: #606060;
+            --dd-bg: #F7F7F7;
+            --dd-border: #E7E7E7;
+            --dd-green: #00875A;
         }
-        /* --- FIXED BACKGROUND VIA PSEUDO-ELEMENT --- */
+
+        html, body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--dd-bg);
+            color: var(--dd-ink);
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            overscroll-behavior-y: contain;
+        }
+
+        body {
+            position: relative;
+            z-index: 1;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* Subtle background texture under clean Dasher surface */
         body::before {
             content: '';
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             background-image: url('https://res.cloudinary.com/dvrljjtdr/image/upload/v1787707522/background_ijjw1z.jpg');
             background-size: cover;
             background-position: center;
-            opacity: 0.77; 
-            z-index: -1; 
+            opacity: 0.14;
+            z-index: -1;
+            pointer-events: none;
         }
-        .bg-white-77 {
-            background-color: rgba(255, 255, 255, 0.90);
+
+        .dd-card {
+            background-color: #FFFFFF;
+            border: 1px solid var(--dd-border);
+            box-shadow: 0 2px 12px rgba(25, 25, 25, 0.06);
+        }
+
+        .dd-btn-red {
+            background-color: var(--dd-red);
+            color: #FFFFFF;
+            transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .dd-btn-red:hover {
+            background-color: var(--dd-red-hover);
+        }
+        .dd-btn-red:active {
+            transform: scale(0.98);
         }
 
         .address-display {
             white-space: pre-wrap;
         }
-        
+
         #no-jobs-message {
-            font-size: 1.25rem;
-            color: #6b7280;
+            font-size: 1.05rem;
+            color: var(--dd-muted);
             margin-top: 2rem;
             text-align: center;
         }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        
-        input[type="checkbox"]:checked + label {
-            background-color: #22c55e;
-            color: white;
-            border-color: #16a34a;
+
+        /* Prevent iOS auto-zoom on form inputs */
+        input, select, textarea {
+            font-size: 16px !important;
         }
 
-        /* Offer & Map Animations */
+        /* DoorDash Offer & Map Animations */
         @keyframes payPop {
             0% { transform: scale(1); }
-            40% { transform: scale(1.06); }
+            40% { transform: scale(1.07); }
             100% { transform: scale(1); }
         }
         .pay-pop-animate {
@@ -61,8 +93,8 @@
         }
 
         @keyframes dasherSlideUp {
-            0% { transform: translateY(30px) scale(0.96); opacity: 0; }
-            100% { transform: translateY(0) scale(1); opacity: 1; }
+            0% { transform: translateY(42px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
         }
         .dasher-popup-enter {
             animation: dasherSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -85,246 +117,256 @@
             animation: routeDashFlow 1.2s linear infinite;
         }
 
-        /* Light Map Surface */
+        /* DoorDash-style crisp light vector map backdrop */
         .mini-map-bg {
-            background-color: #f8fafc;
+            background-color: #F4F6F8;
             background-image:
-                linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
-                radial-gradient(circle at 82% 35%, rgba(239, 68, 68, 0.10), transparent 45%),
-                radial-gradient(circle at 18% 65%, rgba(16, 185, 129, 0.12), transparent 45%);
-            background-size: 22px 22px, 22px 22px, 100% 100%, 100% 100%;
+                linear-gradient(to right, rgba(203, 213, 225, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(203, 213, 225, 0.45) 1px, transparent 1px),
+                radial-gradient(circle at 82% 35%, rgba(255, 48, 8, 0.10), transparent 45%),
+                radial-gradient(circle at 18% 65%, rgba(0, 135, 90, 0.10), transparent 45%);
+            background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%;
+        }
+
+        .safe-bottom-bar {
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
         }
     </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen antialiased">
 
     <!-- Location Permission Denied / Prompt Modal -->
-    <div id="location-prompt-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[95] flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="dasher-popup-enter bg-white p-6 sm:p-7 rounded-3xl max-w-md w-full border border-amber-200 shadow-2xl text-center">
-            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+    <div id="location-prompt-modal" class="fixed inset-0 bg-black/55 hidden z-[95] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+        <div class="dasher-popup-enter bg-white p-6 sm:p-7 rounded-t-3xl sm:rounded-3xl max-w-md w-full border border-[#E7E7E7] shadow-2xl text-center safe-bottom-bar">
+            <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#FFF0ED] border border-[#FFD1C7] flex items-center justify-center text-[#FF3008]">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
             </div>
-            <h3 class="text-xl font-black text-slate-900 mb-2">Enable Live Location</h3>
-            <p class="text-sm text-slate-600 leading-relaxed mb-4">
-                Sharing your location lets us calculate your real-time driving distance and exact <strong>$1.50/mile</strong> transportation bonus from where you are right now.
+            <h3 class="text-xl font-black text-[#191919] tracking-tight mb-2">Enable Live Location</h3>
+            <p class="text-sm text-[#606060] leading-relaxed mb-4">
+                Sharing your location lets us calculate your real-time driving distance and transportation bonus from where you are right now.
             </p>
-            <div id="location-prompt-note" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-5 text-left">
+            <div id="location-prompt-note" class="text-xs text-[#7C2D12] bg-[#FFF7ED] border border-[#FED7AA] rounded-2xl p-3.5 mb-5 text-left leading-relaxed">
                 Location access is currently denied. We will default to the <strong>home address on your contractor account</strong> until location access is allowed. If your browser blocked the prompt, tap the lock/site icon next to the address bar to allow Location.
             </div>
             <div class="flex gap-3">
-                <button id="location-continue-home-btn" class="w-1/2 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-sm py-3 px-4 rounded-xl transition border border-gray-200">Use Home Address</button>
-                <button id="location-retry-btn" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 px-4 rounded-xl transition shadow-md shadow-emerald-600/20">Allow Location</button>
+                <button id="location-continue-home-btn" class="w-1/2 bg-[#EFEFEF] hover:bg-[#E4E4E4] text-[#191919] font-bold text-sm py-3.5 px-4 rounded-full transition">Use Home</button>
+                <button id="location-retry-btn" class="w-1/2 dd-btn-red font-bold text-sm py-3.5 px-4 rounded-full shadow-md shadow-[#FF3008]/25">Allow Location</button>
             </div>
         </div>
     </div>
 
-    <!-- Incoming Offer Popup -->
-    <div id="dasher-offer-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[90] flex items-end sm:items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
-        <div class="dasher-popup-enter bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border-2 border-red-400">
-            <!-- Header Bar -->
-            <div class="bg-gradient-to-r from-red-600 to-rose-500 text-white px-5 py-3.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
-                    <span class="font-black uppercase tracking-wider text-sm">New Detail Offer</span>
-                </div>
-                <div class="flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-full text-xs font-extrabold">
-                    <span>Expires in</span>
-                    <span id="dasher-offer-countdown" class="text-yellow-100 tabular-nums">15s</span>
+    <!-- DoorDash-style Random Incoming Offer Bottom Sheet / Popup -->
+    <div id="dasher-offer-modal" class="fixed inset-0 bg-black/60 hidden z-[90] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+        <div class="dasher-popup-enter bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-[#E7E7E7] safe-bottom-bar max-h-[94vh] overflow-y-auto">
+            <!-- DoorDash Header Bar -->
+            <div class="bg-[#FF3008] text-white px-5 pt-2.5 pb-3.5">
+                <div class="w-10 h-1 bg-white/40 rounded-full mx-auto mb-2.5 sm:hidden"></div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+                        <span class="font-extrabold tracking-tight text-base">New Detail Offer</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-black/20 px-3 py-1 rounded-full text-xs font-extrabold">
+                        <span>Accept within</span>
+                        <span id="dasher-offer-countdown" class="text-white tabular-nums">15s</span>
+                    </div>
                 </div>
             </div>
             <!-- Countdown Progress Bar -->
-            <div class="w-full h-1.5 bg-gray-100">
-                <div id="dasher-offer-progress" class="h-full bg-red-500 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+            <div class="w-full h-1.5 bg-[#FFE3DD]">
+                <div id="dasher-offer-progress" class="h-full bg-[#FF3008] transition-all duration-1000 ease-linear" style="width: 100%"></div>
             </div>
 
             <div class="p-4 sm:p-5">
-                <!-- Light Mini Route Map & Distance Pop -->
-                <div class="mini-map-bg rounded-2xl p-3.5 mb-3.5 border border-slate-200 relative overflow-hidden shadow-sm">
+                <!-- DoorDash-Style Mini Route Map & Distance Pop -->
+                <div class="mini-map-bg rounded-2xl p-3.5 mb-3.5 border border-[#E2E8F0] relative overflow-hidden">
                     <div class="flex items-center justify-between relative z-10">
                         <!-- Origin Pin (You) -->
                         <div class="flex flex-col items-center">
-                            <div class="w-8 h-8 rounded-full bg-emerald-100 border-2 border-emerald-500 flex items-center justify-center shadow-sm">
-                                <div class="w-2.5 h-2.5 rounded-full bg-emerald-600"></div>
+                            <div class="w-8 h-8 rounded-full bg-[#E6F4EF] border-2 border-[#00875A] flex items-center justify-center shadow-sm">
+                                <div class="w-2.5 h-2.5 rounded-full bg-[#00875A]"></div>
                             </div>
-                            <span id="dasher-map-origin-label" class="text-[10px] font-bold text-emerald-700 uppercase mt-1 tracking-wide">You</span>
+                            <span id="dasher-map-origin-label" class="text-[10px] font-bold text-[#00875A] uppercase mt-1 tracking-wide">You</span>
                         </div>
 
                         <!-- Animated SVG Route Line + Floating Distance Pop Pill -->
                         <div class="flex-1 mx-2 flex flex-col items-center relative">
-                            <div id="dasher-map-distance-pop" class="map-pin-pop inline-flex items-center gap-1.5 bg-white text-slate-900 px-3 py-1 rounded-full shadow-md border-2 border-red-400 text-xs font-black mb-1">
-                                <svg class="w-3.5 h-3.5 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <div id="dasher-map-distance-pop" class="map-pin-pop inline-flex items-center gap-1.5 bg-white text-[#191919] px-3 py-1 rounded-full shadow-md border border-[#E7E7E7] text-xs font-extrabold mb-1">
+                                <svg class="w-3.5 h-3.5 text-[#FF3008] flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
                                 </svg>
                                 <span id="dasher-map-distance-text">Local Route</span>
                             </div>
                             <svg class="w-full h-4 overflow-visible" viewBox="0 0 160 16" preserveAspectRatio="none">
-                                <path d="M 4 8 Q 80 -6 156 8" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
-                                <path d="M 4 8 Q 80 -6 156 8" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round" class="route-dash-animate"/>
+                                <path d="M 4 8 Q 80 -6 156 8" fill="none" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+                                <path d="M 4 8 Q 80 -6 156 8" fill="none" stroke="#FF3008" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round" class="route-dash-animate"/>
                             </svg>
                         </div>
 
                         <!-- Destination Map Pin Pop -->
                         <div class="flex flex-col items-center">
-                            <div id="dasher-dest-pin" class="map-pin-pop relative w-9 h-9 rounded-full bg-red-100 border-2 border-red-500 flex items-center justify-center shadow-sm">
-                                <span class="absolute inset-0 rounded-full bg-red-400/35 animate-ping"></span>
-                                <svg class="w-4 h-4 text-red-600 relative z-10" fill="currentColor" viewBox="0 0 20 20">
+                            <div id="dasher-dest-pin" class="map-pin-pop relative w-9 h-9 rounded-full bg-[#FFE3DD] border-2 border-[#FF3008] flex items-center justify-center shadow-sm">
+                                <span class="absolute inset-0 rounded-full bg-[#FF3008]/30 animate-ping"></span>
+                                <svg class="w-4 h-4 text-[#FF3008] relative z-10" fill="currentColor" viewBox="0 0 20 20">
                                     <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
                                 </svg>
                             </div>
-                            <span id="dasher-map-city-label" class="text-[10px] font-bold text-rose-700 uppercase mt-1 tracking-wide max-w-[96px] truncate">Detail</span>
+                            <span id="dasher-map-city-label" class="text-[10px] font-bold text-[#FF3008] uppercase mt-1 tracking-wide max-w-[96px] truncate">Detail</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Light Dynamic Pay Hero -->
-                <div class="bg-gradient-to-br from-emerald-50 via-white to-sky-50 text-slate-900 rounded-2xl p-4 mb-3.5 text-center border border-emerald-200 shadow-sm relative overflow-hidden">
-                    <div id="dasher-offer-tier" class="inline-block text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 bg-amber-100 text-amber-800 border border-amber-300">
-                        ⚡ LIVE OFFER
+                <!-- DoorDash Payout Hero -->
+                <div class="bg-[#FAFAFA] rounded-2xl p-4 mb-3.5 text-center border border-[#E7E7E7] relative overflow-hidden">
+                    <div id="dasher-offer-tier" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 bg-[#FEF3C7] text-[#92400E]">
+                        ⚡ HIGH DEMAND
                     </div>
-                    <div class="flex items-baseline justify-center gap-2 flex-wrap">
-                        <span id="dasher-offer-amount" class="text-4xl font-black tracking-tight text-emerald-700 tabular-nums">$0.00</span>
+                    <div class="flex items-baseline justify-center gap-1 flex-wrap">
+                        <span id="dasher-offer-amount" class="text-4xl font-black tracking-tight text-[#191919] tabular-nums">$0.00</span>
                     </div>
-                    <!-- Prominent Bonus Boxes (Transportation Bonus + Tip Box) -->
+                    <p class="text-[11px] font-semibold text-[#606060] mt-0.5">Guaranteed payout (incl. transport + 100% tips)</p>
+                    <!-- Prominent Bonus Boxes -->
                     <div class="flex items-center justify-center gap-2 flex-wrap mt-2.5">
-                        <span id="dasher-offer-transport" class="hidden inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-sky-800 bg-sky-100 border border-sky-300 px-3 py-1.5 rounded-xl shadow-sm">
+                        <span id="dasher-offer-transport" class="hidden inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">
                             🚗 +$0.00 TRANSPORT BONUS
                         </span>
-                        <span id="dasher-offer-tip" class="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-amber-800 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl shadow-sm">
+                        <span id="dasher-offer-tip" class="inline-flex items-center gap-1 text-xs font-extrabold text-[#00875A] bg-[#E6F4EF] px-3 py-1 rounded-full">
                             💵 + TIPS
                         </span>
                     </div>
-                    <p id="dasher-offer-breakdown" class="text-xs text-slate-700 font-semibold mt-2.5"></p>
-                    <p class="text-[10px] text-slate-500 font-semibold mt-1 uppercase tracking-wide">70% Base + $1.50/mi Transport (Max 30%) + 100% Full Tip</p>
+                    <p id="dasher-offer-breakdown" class="text-xs text-[#606060] font-medium mt-2.5"></p>
                 </div>
 
-                <!-- Job Details -->
-                <div class="space-y-1.5 mb-4 text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                    <p id="dasher-offer-vehicle" class="text-lg font-extrabold text-slate-900 leading-tight"></p>
-                    <p><strong>Service:</strong> <span id="dasher-offer-service"></span></p>
-                    <p><strong>City:</strong> <span id="dasher-offer-city" class="font-bold text-slate-900"></span></p>
-                    <p id="dasher-offer-route-row" class="hidden"><strong>Travel:</strong> <span id="dasher-offer-route" class="font-semibold text-slate-900"></span></p>
-                    <p><strong>Zip Code:</strong> <span id="dasher-offer-zip"></span></p>
-                    <p><strong>When:</strong> <span id="dasher-offer-when"></span></p>
+                <!-- Job Summary List -->
+                <div class="space-y-1.5 mb-4 text-sm text-[#404040] bg-white p-3.5 rounded-2xl border border-[#E7E7E7]">
+                    <p id="dasher-offer-vehicle" class="text-base font-extrabold text-[#191919] leading-tight pb-1 border-b border-[#F2F2F2]"></p>
+                    <p class="flex justify-between gap-2"><span class="text-[#767676]">Service</span><span id="dasher-offer-service" class="font-semibold text-[#191919] text-right"></span></p>
+                    <p class="flex justify-between gap-2"><span class="text-[#767676]">City</span><span id="dasher-offer-city" class="font-bold text-[#191919] text-right"></span></p>
+                    <p id="dasher-offer-route-row" class="hidden flex justify-between gap-2"><span class="text-[#767676]">Travel</span><span id="dasher-offer-route" class="font-semibold text-[#191919] text-right"></span></p>
+                    <p class="flex justify-between gap-2"><span class="text-[#767676]">Zip Code</span><span id="dasher-offer-zip" class="font-medium text-[#191919] text-right"></span></p>
+                    <p class="flex justify-between gap-2"><span class="text-[#767676]">When</span><span id="dasher-offer-when" class="font-semibold text-[#191919] text-right"></span></p>
                 </div>
 
-                <!-- Actions -->
+                <!-- DoorDash Pill Action Buttons -->
                 <div class="flex gap-3">
-                    <button id="dasher-offer-pass-btn" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-black uppercase text-sm py-3.5 rounded-xl border border-slate-200 transition">Reject</button>
-                    <button id="dasher-offer-accept-btn" class="w-2/3 bg-green-600 hover:bg-green-700 text-white font-black uppercase text-base py-3.5 rounded-xl shadow-lg shadow-green-600/25 transition">Accept Offer</button>
+                    <button id="dasher-offer-pass-btn" class="w-1/3 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold text-sm py-3.5 rounded-full transition">Decline</button>
+                    <button id="dasher-offer-accept-btn" class="w-2/3 dd-btn-red font-extrabold text-base py-3.5 rounded-full shadow-lg shadow-[#FF3008]/30">Accept</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Accept Confirmation Warning Modal -->
-    <div id="accept-confirm-modal" class="fixed inset-0 bg-slate-900/50 hidden z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white p-6 sm:p-8 rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl text-center">
-            <div class="text-amber-500 mb-4 flex justify-center">
-                <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+    <div id="accept-confirm-modal" class="fixed inset-0 bg-black/55 hidden z-[100] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
+        <div class="dasher-popup-enter bg-white p-6 sm:p-7 rounded-t-3xl sm:rounded-3xl max-w-md w-full border border-[#E7E7E7] shadow-2xl text-center safe-bottom-bar">
+            <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="w-14 h-14 rounded-2xl bg-[#FFF7ED] border border-[#FED7AA] text-[#EA580C] mb-4 mx-auto flex items-center justify-center">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
             </div>
-            <h3 class="text-2xl font-black text-slate-900 uppercase mb-2">NOTICE</h3>
-            <p class="text-slate-700 mb-8 font-medium text-lg leading-snug">
-                After accepting this job you will not be able to change the rate of pay. Do you agree to provide <span id="confirm-pkg" class="font-bold text-slate-900"></span> for <span id="confirm-price" class="font-bold text-green-600"></span>?
+            <h3 class="text-xl font-black text-[#191919] tracking-tight mb-2">Confirm Offer Rate</h3>
+            <p class="text-[#404040] mb-7 font-medium text-base leading-relaxed">
+                After accepting this job you will not be able to change the rate of pay. Do you agree to provide <span id="confirm-pkg" class="font-bold text-[#191919]"></span> for <span id="confirm-price" class="font-extrabold text-[#00875A]"></span>?
             </p>
-            <div class="flex gap-4">
-                <button id="cancel-accept-btn" class="w-1/2 bg-gray-100 hover:bg-gray-200 text-gray-800 font-black uppercase p-4 rounded-xl border border-gray-200 transition-colors">Cancel</button>
-                <button id="confirm-accept-btn" class="w-1/2 bg-green-600 hover:bg-green-700 text-white font-black uppercase p-4 rounded-xl transition-colors shadow-lg shadow-green-600/25">Yes</button>
+            <div class="flex gap-3">
+                <button id="cancel-accept-btn" class="w-1/2 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold py-3.5 rounded-full transition-colors">Cancel</button>
+                <button id="confirm-accept-btn" class="w-1/2 dd-btn-red font-extrabold py-3.5 rounded-full shadow-lg shadow-[#FF3008]/25">Yes, Accept</button>
             </div>
         </div>
     </div>
 
-    <!-- Main App Container -->
-    <div id="app" class="w-full max-w-3xl mx-auto p-4 md:my-8">
+    <!-- Sticky Dasher App Top Bar (Visible when logged in) -->
+    <header id="dasher-header" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E7E7E7] shadow-xs">
+        <div class="max-w-xl mx-auto px-4 pt-3 pb-2.5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#FF3008] text-white font-black text-sm shadow-sm flex-shrink-0">D</span>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-black text-[#191919] tracking-tight leading-none truncate">Dasher Portal</h1>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <span class="w-2 h-2 rounded-full bg-[#FF3008] animate-pulse"></span>
+                            <span class="text-[11px] font-bold text-[#FF3008] uppercase tracking-wide">Live Market Offers</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button id="sound-toggle-btn" class="bg-[#F5F5F5] hover:bg-[#EBEBEB] border border-[#E7E7E7] text-[#191919] px-3 py-2 rounded-full font-bold transition text-xs flex items-center gap-1.5" title="Toggle Offer Alert Sounds">
+                        <span id="sound-toggle-icon">🔊</span>
+                        <span id="sound-toggle-label" class="hidden sm:inline">Sound On</span>
+                    </button>
+                    <button id="logout-button" class="bg-[#F5F5F5] hover:bg-[#EBEBEB] border border-[#E7E7E7] text-[#191919] font-bold py-2 px-3.5 rounded-full transition text-xs">Logout</button>
+                </div>
+            </div>
+
+            <!-- DoorDash Segmented Pill Navigation -->
+            <div id="top-nav" class="bg-[#EFEFEF] p-1 rounded-full grid grid-cols-2 gap-1">
+                <button id="nav-jobs" class="nav-btn bg-[#FF3008] text-white py-2.5 px-4 rounded-full font-extrabold text-sm transition shadow-sm">My Jobs</button>
+                <button id="nav-schedule" class="nav-btn text-[#606060] hover:text-[#191919] py-2.5 px-4 rounded-full font-extrabold text-sm transition">My Availability</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Mobile-First Container -->
+    <main id="app" class="w-full max-w-xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
 
         <!-- Login Section -->
-        <div id="login-section" class="bg-white-77 rounded-2xl shadow-xl p-6 md:p-10">
-            <img src="https://res.cloudinary.com/dvrljjtdr/image/upload/v1761924705/Gemini_Generated_Image_bov797bov797bov7_ooqpjf.png" alt="Company Logo" class="w-80 mx-auto mb-6">
-            <h2 class="text-3xl font-bold text-gray-800 mb-4 text-center">Contractor Login</h2>
+        <div id="login-section" class="dd-card rounded-3xl p-6 sm:p-8 mt-4 sm:mt-8">
+            <img src="https://res.cloudinary.com/dvrljjtdr/image/upload/v1761924705/Gemini_Generated_Image_bov797bov797bov7_ooqpjf.png" alt="Company Logo" class="w-64 sm:w-72 mx-auto mb-5">
+            <h2 class="text-2xl font-black text-[#191919] tracking-tight mb-3 text-center">Contractor Sign In</h2>
             <div id="login-location-pill" class="mb-6 flex items-center justify-center"></div>
             <div class="mb-4">
-                <label for="username" class="block text-gray-700 text-sm font-bold mb-2">Username (Email):</label>
-                <input type="email" id="username" class="shadow-sm appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white">
+                <label for="username" class="block text-[#191919] text-xs font-bold uppercase tracking-wide mb-1.5">Email Address</label>
+                <input type="email" id="username" placeholder="you@example.com" class="appearance-none border border-[#D4D4D4] rounded-xl w-full py-3.5 px-4 text-[#191919] bg-[#FAFAFA] focus:bg-white leading-tight focus:outline-none focus:ring-2 focus:ring-[#FF3008] focus:border-transparent transition">
             </div>
             <div class="mb-6">
-                <label for="password" class="block text-gray-700 text-sm font-bold mb-2">Password:</label>
-                <input type="password" id="password" class="shadow-sm appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white">
+                <label for="password" class="block text-[#191919] text-xs font-bold uppercase tracking-wide mb-1.5">Password</label>
+                <input type="password" id="password" placeholder="••••••••" class="appearance-none border border-[#D4D4D4] rounded-xl w-full py-3.5 px-4 text-[#191919] bg-[#FAFAFA] focus:bg-white leading-tight focus:outline-none focus:ring-2 focus:ring-[#FF3008] focus:border-transparent transition">
             </div>
-            <button id="login-button" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:shadow-outline w-full transition duration-300 ease-in-out text-lg">Login</button>
-            <p id="login-message" class="text-red-500 text-xs italic mt-4 text-center"></p>
+            <button id="login-button" class="dd-btn-red font-extrabold py-4 px-4 rounded-full w-full text-base shadow-lg shadow-[#FF3008]/25">Sign In &amp; Go Online</button>
+            <p id="login-message" class="text-[#FF3008] text-xs font-semibold mt-4 text-center"></p>
         </div>
 
         <!-- Jobs Section -->
-        <div id="jobs-section" class="hidden p-4 md:p-8 bg-white-77 rounded-2xl shadow-xl">
-            <div class="mb-4 flex items-center justify-between flex-wrap gap-2">
-                <h2 class="text-3xl font-bold text-gray-800">Available Jobs</h2>
-                <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-700 text-xs font-extrabold uppercase px-3 py-1.5 rounded-full border border-red-200">
-                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                    Live Market Offers
-                </span>
-            </div>
-
+        <div id="jobs-section" class="hidden">
             <!-- Live Location Status Banner -->
-            <div id="location-status-banner" class="hidden mb-4 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 flex-wrap border">
+            <div id="location-status-banner" class="hidden mb-4 rounded-2xl px-4 py-3 text-xs font-semibold flex items-center justify-between gap-2.5 flex-wrap border">
                 <div class="flex items-center gap-2 min-w-0">
                     <span id="location-status-icon">📍</span>
-                    <span id="location-status-text">Checking location...</span>
+                    <span id="location-status-text" class="leading-snug">Checking location...</span>
                 </div>
-                <button id="location-banner-action-btn" class="hidden bg-white hover:bg-gray-50 text-amber-900 border border-amber-300 font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition">
+                <button id="location-banner-action-btn" class="hidden bg-white hover:bg-gray-50 text-[#191919] border border-[#D4D4D4] font-extrabold text-xs px-3.5 py-1.5 rounded-full shadow-xs transition">
                     Allow Location
                 </button>
             </div>
 
-            <!-- Navigation Tabs -->
-            <div id="top-nav" class="hidden mb-6 flex flex-wrap gap-2.5 items-center">
-                <button id="nav-jobs" class="nav-btn bg-green-600 text-white px-5 py-3 rounded-lg font-bold transition shadow-sm">My Jobs</button>
-                <button id="nav-schedule" class="nav-btn bg-white border border-gray-200 text-gray-800 px-5 py-3 rounded-lg font-bold transition hover:bg-gray-50 shadow-sm">My Availability</button>
-                <button id="sound-toggle-btn" class="bg-white border border-gray-200 text-gray-800 hover:bg-gray-50 px-3.5 py-3 rounded-lg font-bold transition text-sm shadow-sm flex items-center gap-1.5" title="Toggle Offer Alert Sounds">
-                    <span id="sound-toggle-icon">🔊</span>
-                    <span id="sound-toggle-label">Sound On</span>
-                </button>
-                <button id="logout-button" class="ml-auto bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-200 font-bold py-3 px-5 rounded-lg transition text-sm shadow-sm">Logout</button>
-            </div>
-            
-            <p id="no-jobs-message" class="text-gray-600 text-center hidden">No jobs available at the moment.</p>
-            <div id="jobs-list" class="space-y-6">
+            <p id="no-jobs-message" class="hidden dd-card rounded-2xl p-8 text-center font-semibold">No jobs available at the moment.</p>
+            <div id="jobs-list" class="space-y-4">
                 <!-- Job Cards will be injected here -->
             </div>
         </div>
 
         <!-- Availability Section -->
-        <div id="availability-section" class="hidden p-4 md:p-8 bg-white-77 rounded-2xl shadow-xl relative">
-            <div class="mb-4 flex items-center justify-between flex-wrap gap-2">
-                <h2 class="text-3xl font-bold text-gray-800">Available Jobs</h2>
-                <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-700 text-xs font-extrabold uppercase px-3 py-1.5 rounded-full border border-red-200">
-                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                    Live Market Offers
-                </span>
-            </div>
-
-            <!-- Slot where top-nav moves when Availability tab is active -->
-            <div id="avail-nav-slot" class="mb-6"></div>
-
-            <div class="mb-6 border-b border-gray-200 pb-4">
-                <h3 class="text-2xl font-bold text-gray-800 mb-2">Manage Availability</h3>
-                <p class="text-gray-700 font-medium leading-relaxed">
-                    Select the hours you are free to accept jobs for the next 7 days. If a time is unchecked, the system will mark you as unavailable. 
-                    <br><span class="text-red-600 font-bold">Note:</span> For specific time slots within 48 hours (or days you have an accepted job), you can <strong>add</strong> availability, but you <strong>cannot remove</strong> slots you are already committed to. Past times are automatically locked.
+        <div id="availability-section" class="hidden relative">
+            <div class="dd-card rounded-2xl p-4 sm:p-5 mb-4">
+                <h3 class="text-lg font-black text-[#191919] tracking-tight mb-1.5">Manage Schedule</h3>
+                <p class="text-xs sm:text-sm text-[#606060] leading-relaxed">
+                    Tap hours you're free to dash over the next 7 days. Unchecked hours mark you unavailable.
+                    <span class="block mt-1.5 text-[#FF3008] font-bold">Note: Within 48 hours (or days with an accepted job), you can add hours, but committed slots are locked.</span>
                 </p>
             </div>
 
-            <div id="schedule-grid" class="space-y-4 mb-4 pb-24">
-                <p class="text-center text-gray-600 font-medium">Loading schedule...</p>
+            <div id="schedule-grid" class="space-y-3 mb-4 pb-24">
+                <p class="text-center text-[#606060] font-medium py-8">Loading schedule...</p>
             </div>
 
             <!-- Sticky Save Button Container -->
-            <div class="sticky bottom-4 z-50">
-                <button id="save-availability-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-wide py-4 px-4 rounded-xl shadow-[0_10px_25px_-5px_rgba(37,99,235,0.45)] transition duration-300 ease-in-out text-lg border-2 border-white ring-4 ring-blue-600/20">
+            <div class="sticky bottom-3 z-40 safe-bottom-bar">
+                <button id="save-availability-btn" class="w-full dd-btn-red font-extrabold tracking-wide py-4 px-5 rounded-full shadow-xl shadow-[#FF3008]/30 text-base border-2 border-white">
                     Save Availability
                 </button>
             </div>
         </div>
-    </div>
+    </main>
 
     <script>
         const API_BASE_URL = 'https://michie-detailing-backend.onrender.com';
@@ -337,11 +379,10 @@
         const JOB_POLL_INTERVAL_MS = 15000;
         const TRANSPORTATION_RATE_PER_MILE = 1.50;
 
+        const dasherHeader = document.getElementById('dasher-header');
         const loginSection = document.getElementById('login-section');
         const jobsSection = document.getElementById('jobs-section');
         const availSection = document.getElementById('availability-section');
-        const topNav = document.getElementById('top-nav');
-        const availNavSlot = document.getElementById('avail-nav-slot');
         
         const usernameInput = document.getElementById('username');
         const passwordInput = document.getElementById('password');
@@ -359,6 +400,7 @@
         const noJobsMessage = document.getElementById('no-jobs-message');
 
         let authToken = localStorage.getItem('authToken');
+        let activeTab = 'jobs';
         let currentMessageBox = null;
         let pendingAcceptJobId = null; 
         let pendingAcceptRate = null;
@@ -369,7 +411,7 @@
         let jobPollInterval = null;
         let lastJobsSignature = '';
 
-        // --- LIVE GEOLOCATION STATE & ROUTE CACHE ---
+        // --- LIVE GEOLOCATION STATE & ROUTE CACHE (FROM V32) ---
         let liveLocation = null; // { lat, lng, updatedAt }
         let locationStatus = 'requesting'; // 'requesting' | 'granted' | 'denied' | 'unavailable'
         let locationWatchId = null;
@@ -408,39 +450,44 @@
 
             if (loginPill) {
                 if (locationStatus === 'granted' && liveLocation) {
-                    loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">📍 Live GPS Active ($1.50/mi transport pay)</span>`;
+                    loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E6F4EF] text-[#00875A] px-3.5 py-1.5 rounded-full">📍 Live GPS Active</span>`;
                 } else if (locationStatus === 'denied') {
-                    loginPill.innerHTML = `<button type="button" onclick="requestUserLocation(true)" class="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1 rounded-full transition">⚠️ Location denied — Using home address (Tap to Allow)</button>`;
+                    loginPill.innerHTML = `<button type="button" onclick="requestUserLocation(true)" class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#9A3412] border border-[#FED7AA] px-3.5 py-1.5 rounded-full transition">⚠️ Location denied — Using home address (Tap to Allow)</button>`;
                 } else if (locationStatus === 'requesting') {
-                    loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1 rounded-full">📍 Requesting your location for transport pay...</span>`;
+                    loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#F3F4F6] text-[#606060] px-3.5 py-1.5 rounded-full">📡 Requesting live location...</span>`;
                 } else {
-                    loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1 rounded-full">🏠 Using contractor home address for distance</span>`;
+                    loginPill.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#F3F4F6] text-[#606060] px-3.5 py-1.5 rounded-full">🏠 Using contractor home address</span>`;
                 }
             }
 
             if (!banner || !icon || !text || !actionBtn) return;
 
-            banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900', 'bg-slate-50', 'border-slate-200', 'text-slate-700');
+            banner.classList.remove(
+                'hidden',
+                'bg-[#E6F4EF]', 'border-[#A7F3D0]', 'text-[#065F46]',
+                'bg-[#FFF7ED]', 'border-[#FED7AA]', 'text-[#9A3412]',
+                'bg-white', 'border-[#E7E7E7]', 'text-[#404040]'
+            );
 
             if (locationStatus === 'granted' && liveLocation) {
-                banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                banner.classList.add('bg-[#E6F4EF]', 'border-[#A7F3D0]', 'text-[#065F46]');
                 icon.textContent = '📍';
-                text.textContent = 'Live location active — transport bonus ($1.50/mi up to 30% cap) uses your current position.';
+                text.textContent = 'Live GPS active — routes and travel distance use your current location.';
                 actionBtn.classList.add('hidden');
             } else if (locationStatus === 'denied') {
-                banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+                banner.classList.add('bg-[#FFF7ED]', 'border-[#FED7AA]', 'text-[#9A3412]');
                 icon.textContent = '⚠️';
-                text.textContent = 'Location access denied — defaulting to the home address on your contractor account.';
+                text.textContent = 'Location denied — defaulting to your account home address.';
                 actionBtn.classList.remove('hidden');
             } else if (locationStatus === 'requesting') {
-                banner.classList.add('bg-slate-50', 'border-slate-200', 'text-slate-700');
+                banner.classList.add('bg-white', 'border-[#E7E7E7]', 'text-[#404040]');
                 icon.textContent = '📡';
-                text.textContent = 'Requesting your location to calculate live $1.50/mi transport bonuses...';
+                text.textContent = 'Requesting live GPS location for route distances...';
                 actionBtn.classList.add('hidden');
             } else {
-                banner.classList.add('bg-slate-50', 'border-slate-200', 'text-slate-700');
+                banner.classList.add('bg-white', 'border-[#E7E7E7]', 'text-[#404040]');
                 icon.textContent = '🏠';
-                text.textContent = 'GPS unavailable — defaulting to the home address on your contractor account.';
+                text.textContent = 'GPS unavailable — defaulting to your account home address.';
                 actionBtn.classList.add('hidden');
             }
         }
@@ -489,7 +536,6 @@
 
         function onGeoError(error) {
             if (error && error.code === 1) {
-                // PERMISSION_DENIED
                 locationStatus = 'denied';
                 liveLocation = null;
                 updateLocationStatusUI();
@@ -498,7 +544,6 @@
                     showLocationPromptModal();
                 }
             } else {
-                // Position unavailable or timeout -> fallback cleanly to contractor home address
                 locationStatus = 'unavailable';
                 updateLocationStatusUI();
             }
@@ -550,7 +595,6 @@
             if (!cacheKey) return null;
             if (geocodeCache[cacheKey]) return geocodeCache[cacheKey];
 
-            // Try full street address with Photon first
             if (addr && addr !== 'N/A') {
                 try {
                     const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(addr)}&limit=1`);
@@ -566,7 +610,6 @@
                 } catch (e) {}
             }
 
-            // Fallback to ZIP centroid via Zippopotam.us
             if (zip5) {
                 try {
                     const res = await fetch(`https://api.zippopotam.us/us/${zip5}`);
@@ -587,7 +630,6 @@
 
         async function resolveLiveDrivingRouteForJob(job) {
             if (!liveLocation) return null;
-            // If backend already explicitly calculated from live_location, use it
             if (job.location_source === 'live_location' && job.distance_miles !== null && job.distance_miles !== undefined) {
                 return {
                     distance_miles: parseFloat(job.distance_miles),
@@ -618,7 +660,6 @@
                 }
             } catch (e) {}
 
-            // Fallback road-adjusted Haversine estimate if OSRM is unreachable
             const straightMiles = haversineMiles(liveLocation.lat, liveLocation.lng, dest.lat, dest.lng);
             const approxDrivingMiles = Math.round(straightMiles * 1.25 * 10) / 10;
             const approxMins = Math.max(1, Math.round((approxDrivingMiles / 38) * 60));
@@ -640,22 +681,9 @@
                 job._liveDistanceMiles = route.distance_miles;
                 job._liveDrivingTime = route.driving_time;
 
-                const payCalc = calculateJobPayFromDistance(job, route.distance_miles);
-                const state = dynamicOffers[job.id];
-                if (state) {
-                    state.baseMax = payCalc.basePay70;
-                    state.maxTransport = payCalc.maxTransport30;
-                    state.offeredBase = payCalc.basePay70;
-                    state.offeredTransport = payCalc.transportBonus;
-                    state.currentOffer = payCalc.finalPay;
-                    state.distanceMiles = route.distance_miles;
-                    state.pct = payCalc.pct;
-                    updateCardOfferUI(job.id, true);
-                }
-
                 const distEl = document.getElementById(`job-distance-text-${job.id}`);
                 if (distEl) {
-                    distEl.textContent = `${route.distance_miles} miles (from live location)`;
+                    distEl.textContent = `${route.distance_miles} miles (live GPS)`;
                     distEl.parentElement.classList.remove('hidden');
                 }
                 const driveEl = document.getElementById(`job-drivetime-text-${job.id}`);
@@ -669,6 +697,31 @@
                         `${route.distance_miles} mi`,
                         route.driving_time || ''
                     ].filter(Boolean).join(' • ');
+                }
+
+                // Update transportationMax from live driving distance if backend didn't already use live_location
+                const state = dynamicOffers[job.id];
+                if (state && job.location_source !== 'live_location') {
+                    const structMaxTransport = parseFloat(job.max_transportation_bonus);
+                    const structSuggested = parseFloat(job.suggested_pay_max);
+                    let cap = state.transportCap;
+                    if (!isNaN(structMaxTransport) && structMaxTransport > 0) {
+                        cap = structMaxTransport;
+                    } else if (!isNaN(structSuggested) && structSuggested > state.baseMax) {
+                        cap = Math.round((structSuggested - state.baseMax) * 100) / 100;
+                    } else if (!cap || cap <= 0) {
+                        cap = Math.round((state.baseMax * 0.30 / 0.70) * 100) / 100;
+                    }
+                    const newTransportMax = Math.min(cap, Math.round(route.distance_miles * TRANSPORTATION_RATE_PER_MILE * 100) / 100);
+                    if (Math.abs(newTransportMax - state.transportMax) >= 0.5) {
+                        state.transportMax = newTransportMax;
+                        const rolled = rollDynamicOffer(state.baseMax, state.transportMax);
+                        state.offeredBase = rolled.offeredBase;
+                        state.offeredTransport = rolled.offeredTransport;
+                        state.currentOffer = rolled.amount;
+                        state.pct = rolled.pct;
+                        updateCardOfferUI(job.id, true);
+                    }
                 }
             }));
         }
@@ -890,11 +943,9 @@
             soundToggleIcon.textContent = soundEnabled ? '🔊' : '🔇';
             soundToggleLabel.textContent = soundEnabled ? 'Sound On' : 'Muted';
             if (soundEnabled) {
-                soundToggleBtn.classList.remove('bg-gray-100', 'text-gray-500');
-                soundToggleBtn.classList.add('bg-white', 'text-gray-800');
+                soundToggleBtn.classList.remove('opacity-60');
             } else {
-                soundToggleBtn.classList.add('bg-gray-100', 'text-gray-500');
-                soundToggleBtn.classList.remove('bg-white', 'text-gray-800');
+                soundToggleBtn.classList.add('opacity-60');
             }
         }
 
@@ -991,7 +1042,7 @@
         });
         updateSoundButtonUI();
 
-        // --- BACKGROUND JOB POLLING ---
+        // --- BACKGROUND JOB POLLING (WITH LIVE LOCATION QUERY PARAMS) ---
         function buildJobsUrl() {
             const url = new URL(`${API_BASE_URL}/jobs`);
             if (liveLocation) {
@@ -1064,7 +1115,7 @@
             } catch (e) {}
         }
 
-        // --- PAY & OFFER ENGINE (70/30 Split + $1.50/Mile Cap) ---
+        // --- VERSION 33 DYNAMIC PAY STATE & TIMERS ---
         let currentPendingJobs = [];
         let dynamicOffers = {};
         let bounceInterval = null;
@@ -1083,10 +1134,6 @@
                 clearTimeout(contactUnlockTimeout);
                 contactUnlockTimeout = null;
             }
-        }
-
-        function round2(n) {
-            return Math.round((Number(n) || 0) * 100) / 100;
         }
 
         function extractFirstNumber(str) {
@@ -1144,160 +1191,117 @@
             const rawPay = String(job.pay || '').trim();
             const expenseNum = parseFloat(job.contractor_expense);
 
-            let totalSuggestedMax = 0;
-            let basePay70 = 0;
-            let maxTransport30 = 0;
-            let parsedTransportHint = 0;
+            let baseMax = 0;
+            let transportMax = 0;
             let tipSuffix = '+ TIPS';
+
+            const structBase = parseFloat(
+                job.base_pay_70_pct !== undefined ? job.base_pay_70_pct :
+                (job.base_pay_60_pct !== undefined ? job.base_pay_60_pct :
+                (job.base_pay !== undefined ? job.base_pay : NaN))
+            );
+            const structTransport = parseFloat(
+                job.transportation_bump_amount !== undefined ? job.transportation_bump_amount :
+                (job.transportation_fee !== undefined ? job.transportation_fee :
+                (job.transportation_pay !== undefined ? job.transportation_pay : NaN))
+            );
+
+            if (!isNaN(structBase) && structBase > 0) {
+                baseMax = structBase;
+                transportMax = (!isNaN(structTransport) && structTransport > 0) ? structTransport : 0;
+            }
 
             if (job.tips && String(job.tips).trim() !== '' && String(job.tips).trim().toUpperCase() !== 'N/A') {
                 const cleanTip = String(job.tips).trim().replace(/^\+\s*/, '');
                 tipSuffix = `+ ${cleanTip}`;
             }
 
-            const structSuggested = parseFloat(job.suggested_pay_max);
-            const structBase = parseFloat(
-                job.base_pay_70_pct !== undefined ? job.base_pay_70_pct :
-                (job.base_pay !== undefined ? job.base_pay : NaN)
-            );
-            const structMaxTransport = parseFloat(job.max_transportation_bonus);
-            const structEarnedTransport = parseFloat(
-                job.transportation_bump_amount !== undefined ? job.transportation_bump_amount :
-                (job.transportation_fee !== undefined ? job.transportation_fee :
-                (job.transportation_pay !== undefined ? job.transportation_pay : NaN))
-            );
-
-            if (!isNaN(structSuggested) && structSuggested > 0) {
-                totalSuggestedMax = round2(structSuggested);
-                basePay70 = (!isNaN(structBase) && structBase > 0) ? round2(structBase) : round2(totalSuggestedMax * 0.70);
-                maxTransport30 = (!isNaN(structMaxTransport) && structMaxTransport >= 0)
-                    ? round2(structMaxTransport)
-                    : round2(Math.max(0, totalSuggestedMax - basePay70));
-            } else if (!isNaN(structBase) && structBase > 0) {
-                basePay70 = round2(structBase);
-                if (!isNaN(structMaxTransport) && structMaxTransport > 0) {
-                    maxTransport30 = round2(structMaxTransport);
-                    totalSuggestedMax = round2(basePay70 + maxTransport30);
-                } else {
-                    totalSuggestedMax = round2(basePay70 / 0.70);
-                    maxTransport30 = round2(Math.max(0, totalSuggestedMax - basePay70));
-                }
-            }
-
-            if (!isNaN(structEarnedTransport) && structEarnedTransport > 0) {
-                parsedTransportHint = round2(structEarnedTransport);
-            }
-
-            // Extract tips and fallback total from job.pay string
             if (rawPay && rawPay !== 'N/A' && rawPay !== '0' && rawPay !== '0.00') {
                 const parts = rawPay.split('+').map(p => p.trim()).filter(Boolean);
 
                 if (parts.length >= 3) {
-                    const b = extractFirstNumber(parts[0]);
-                    const t = extractFirstNumber(parts[1]);
+                    if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
+                    if (transportMax <= 0) transportMax = extractFirstNumber(parts[1]);
                     const tipText = parts.slice(2).join(' + ').trim();
                     if (!job.tips && tipText) tipSuffix = `+ ${tipText}`;
-                    if (totalSuggestedMax <= 0 && b > 0) {
-                        basePay70 = round2(b);
-                        totalSuggestedMax = round2(basePay70 / 0.70);
-                        maxTransport30 = round2(Math.max(0, totalSuggestedMax - basePay70));
-                        if (t > 0 && parsedTransportHint <= 0) parsedTransportHint = round2(t);
-                    }
                 } else if (parts.length === 2) {
+                    const p1Lower = parts[0].toLowerCase();
                     const p2Lower = parts[1].toLowerCase();
+
                     if (p2Lower.includes('transport')) {
-                        const b = extractFirstNumber(parts[0]);
-                        const t = extractFirstNumber(parts[1]);
-                        if (totalSuggestedMax <= 0 && b > 0) {
-                            basePay70 = round2(b);
-                            totalSuggestedMax = round2(basePay70 / 0.70);
-                            maxTransport30 = round2(Math.max(0, totalSuggestedMax - basePay70));
-                            if (t > 0 && parsedTransportHint <= 0) parsedTransportHint = round2(t);
-                        }
+                        if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
+                        if (transportMax <= 0) transportMax = extractFirstNumber(parts[1]);
                     } else {
-                        const tot = extractFirstNumber(parts[0]);
+                        if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
                         if (!job.tips && parts[1]) tipSuffix = `+ ${parts[1]}`;
-                        if (totalSuggestedMax <= 0 && tot > 0) {
-                            totalSuggestedMax = round2(tot);
-                            basePay70 = round2(totalSuggestedMax * 0.70);
-                            maxTransport30 = round2(Math.max(0, totalSuggestedMax - basePay70));
-                        }
+                    }
+                    if (p1Lower.includes('transport') && transportMax <= 0) {
+                        transportMax = extractFirstNumber(parts[0]);
                     }
                 } else if (parts.length === 1) {
-                    const tot = extractFirstNumber(parts[0]);
-                    if (totalSuggestedMax <= 0 && tot > 0) {
-                        totalSuggestedMax = round2(tot);
-                        basePay70 = round2(totalSuggestedMax * 0.70);
-                        maxTransport30 = round2(Math.max(0, totalSuggestedMax - basePay70));
-                    }
+                    if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
                 }
             }
 
-            if (totalSuggestedMax <= 0) {
-                totalSuggestedMax = (!isNaN(expenseNum) && expenseNum > 0) ? round2(expenseNum) : 150.0;
-                basePay70 = round2(totalSuggestedMax * 0.70);
-                maxTransport30 = round2(Math.max(0, totalSuggestedMax - basePay70));
+            if (baseMax <= 0) {
+                baseMax = (!isNaN(expenseNum) && expenseNum > 0) ? expenseNum : 120.0;
             }
 
+            const structMaxTransport = parseFloat(job.max_transportation_bonus);
+            const transportCap = (!isNaN(structMaxTransport) && structMaxTransport > 0)
+                ? Math.round(structMaxTransport * 100) / 100
+                : Math.round(transportMax * 100) / 100;
+
             return {
-                totalSuggestedMax,
-                basePay70,
-                maxTransport30,
-                parsedTransportHint,
+                baseMax: Math.round(baseMax * 100) / 100,
+                transportMax: Math.round(transportMax * 100) / 100,
+                transportCap,
                 tipSuffix
             };
         }
 
-        function calculateJobPayFromDistance(job, overrideDistanceMiles = undefined) {
-            const { totalSuggestedMax, basePay70, maxTransport30, parsedTransportHint, tipSuffix } = parsePayComponents(job);
+        function roundComponentOffer(maxAmount, minRatio) {
+            if (!maxAmount || maxAmount <= 0) return 0;
+            const pct = minRatio + Math.random() * (1.0 - minRatio);
+            const raw = maxAmount * pct;
+            let rounded = Math.round(raw * 2) / 2;
+            const minVal = Math.round(maxAmount * minRatio * 100) / 100;
+            const maxVal = Math.round(maxAmount * 100) / 100;
+            if (rounded < minVal) rounded = minVal;
+            if (rounded > maxVal) rounded = maxVal;
+            return parseFloat(rounded.toFixed(2));
+        }
 
-            let dist = overrideDistanceMiles !== undefined
-                ? overrideDistanceMiles
-                : (job._liveDistanceMiles !== undefined ? job._liveDistanceMiles : job.distance_miles);
-
-            let transportBonus = 0;
-            const hasNumericDist = dist !== null && dist !== undefined && dist !== '' && !isNaN(parseFloat(dist));
-
-            if (hasNumericDist) {
-                const miles = Math.max(0, parseFloat(dist));
-                transportBonus = Math.min(maxTransport30, round2(miles * TRANSPORTATION_RATE_PER_MILE));
-            } else if (parsedTransportHint > 0) {
-                transportBonus = Math.min(maxTransport30, parsedTransportHint);
-            }
-
-            const finalPay = Math.min(totalSuggestedMax, round2(basePay70 + transportBonus));
-            const pct = totalSuggestedMax > 0 ? Math.round((finalPay / totalSuggestedMax) * 100) : 100;
+        function rollDynamicOffer(baseMax, transportMax) {
+            const offeredBase = roundComponentOffer(baseMax, 0.70);
+            const offeredTransport = roundComponentOffer(transportMax, 0.50);
+            const totalOffer = parseFloat((offeredBase + offeredTransport).toFixed(2));
+            const maxPossible = baseMax + transportMax;
+            const pct = maxPossible > 0 ? Math.round((totalOffer / maxPossible) * 100) : 100;
 
             return {
-                totalSuggestedMax,
-                basePay70,
-                maxTransport30,
-                transportBonus,
-                finalPay,
-                pct,
-                distanceMiles: hasNumericDist ? parseFloat(dist) : null,
-                tipSuffix
+                offeredBase,
+                offeredTransport,
+                amount: totalOffer,
+                pct
             };
         }
 
-        function getTierBadge(pct, transportBonus) {
-            if (transportBonus > 0 && pct >= 90) {
-                return { text: '🔥 MAX TRANSPORT BONUS', classes: 'bg-red-100 text-red-700 border border-red-200' };
-            } else if (transportBonus > 0) {
-                return { text: '🚗 +$1.50/MI TRANSPORT INCLUDED', classes: 'bg-sky-100 text-sky-800 border border-sky-200' };
+        function getTierBadge(pct) {
+            if (pct >= 90) {
+                return { text: '🔥 PEAK PAY BOOST', classes: 'bg-[#FF3008] text-white' };
+            } else if (pct >= 78) {
+                return { text: '⚡ HIGH DEMAND', classes: 'bg-[#FEF3C7] text-[#92400E]' };
             }
-            return { text: '⚡ LIVE OFFER', classes: 'bg-emerald-100 text-emerald-800 border border-emerald-200' };
+            return { text: 'STANDARD OFFER', classes: 'bg-[#EFEFEF] text-[#404040]' };
         }
 
-        function formatOfferBreakdown(basePay70, transportBonus, maxTransport30, distanceMiles, tipSuffix) {
+        function formatOfferBreakdown(offeredBase, offeredTransport, tipSuffix) {
             const cleanTip = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
-            if (transportBonus > 0) {
-                const distNote = (distanceMiles !== null && distanceMiles !== undefined)
-                    ? ` (${Number(distanceMiles).toFixed(1)} mi @ $1.50/mi, max $${maxTransport30.toFixed(2)})`
-                    : ` (max $${maxTransport30.toFixed(2)})`;
-                return `Base (70%): $${basePay70.toFixed(2)} + Transport: $${transportBonus.toFixed(2)}${distNote} + ${cleanTip}`;
+            if (offeredTransport > 0) {
+                return `Base: $${offeredBase.toFixed(2)} + Transport: $${offeredTransport.toFixed(2)} + ${cleanTip}`;
             }
-            return `Base Pay (70%): $${basePay70.toFixed(2)} + ${cleanTip} (100% Yours)`;
+            return `Base: $${offeredBase.toFixed(2)} + ${cleanTip} (100% Yours)`;
         }
 
         function updateCardOfferUI(jobId, animate = true) {
@@ -1321,7 +1325,7 @@
             }
             if (transportBoxEl) {
                 if (state.offeredTransport > 0) {
-                    transportBoxEl.textContent = `🚗 +$${state.offeredTransport.toFixed(2)} TRANSPORT BONUS`;
+                    transportBoxEl.textContent = `🚗 +$${state.offeredTransport.toFixed(2)} TRANSPORT`;
                     transportBoxEl.classList.remove('hidden');
                     if (animate) {
                         transportBoxEl.classList.remove('pay-pop-animate');
@@ -1333,18 +1337,12 @@
                 }
             }
             if (breakdownEl) {
-                breakdownEl.textContent = formatOfferBreakdown(
-                    state.offeredBase,
-                    state.offeredTransport,
-                    state.maxTransport,
-                    state.distanceMiles,
-                    state.tipSuffix
-                );
+                breakdownEl.textContent = formatOfferBreakdown(state.offeredBase, state.offeredTransport, state.tipSuffix);
             }
             if (tierEl) {
-                const badge = getTierBadge(state.pct, state.offeredTransport);
+                const badge = getTierBadge(state.pct);
                 tierEl.textContent = badge.text;
-                tierEl.className = `text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${badge.classes}`;
+                tierEl.className = `text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${badge.classes}`;
             }
             if (acceptBtn) {
                 const displayFull = `${state.currentOffer.toFixed(2)} ${state.tipSuffix}`;
@@ -1376,12 +1374,24 @@
                 if (!document.getElementById('accept-confirm-modal').classList.contains('hidden')) return;
 
                 const now = Date.now();
+                let playedBoostThisTick = false;
+
                 Object.keys(dynamicOffers).forEach(jobId => {
                     const st = dynamicOffers[jobId];
                     if (now >= st.nextRefreshAt) {
+                        const rolled = rollDynamicOffer(st.baseMax, st.transportMax);
+                        st.offeredBase = rolled.offeredBase;
+                        st.offeredTransport = rolled.offeredTransport;
+                        st.currentOffer = rolled.amount;
+                        st.pct = rolled.pct;
                         st.cycleMs = OFFER_INTERVAL_MS;
                         st.nextRefreshAt = now + st.cycleMs;
-                        updateCardOfferUI(jobId, false);
+                        updateCardOfferUI(jobId, true);
+
+                        if (!playedBoostThisTick && rolled.pct >= 90 && document.getElementById('dasher-offer-modal').classList.contains('hidden')) {
+                            playPayBoostSound();
+                            playedBoostThisTick = true;
+                        }
                     }
                 });
             }, 500);
@@ -1409,8 +1419,14 @@
         }
 
         function openDasherOfferPopup(job) {
-            const payCalc = calculateJobPayFromDistance(job);
-            const badge = getTierBadge(payCalc.pct, payCalc.transportBonus);
+            const parsed = parsePayComponents(job);
+            const state = dynamicOffers[job.id];
+            const effectiveBaseMax = state ? state.baseMax : parsed.baseMax;
+            const effectiveTransportMax = state ? state.transportMax : parsed.transportMax;
+            const tipSuffix = parsed.tipSuffix;
+
+            const rolled = rollDynamicOffer(effectiveBaseMax, effectiveTransportMax);
+            const badge = getTierBadge(rolled.pct);
             const cityName = extractCity(job);
             const zip5 = normalizeZip(job.zip_code);
 
@@ -1422,34 +1438,32 @@
             currentPopupOffer = {
                 jobId: job.id,
                 pkg: job.service_level || 'Detail Service',
-                offeredRate: payCalc.finalPay,
-                offeredBase: payCalc.basePay70,
-                offeredTransport: payCalc.transportBonus,
-                displayPrice: `$${payCalc.finalPay.toFixed(2)} ${payCalc.tipSuffix}`
+                offeredRate: rolled.amount,
+                offeredBase: rolled.offeredBase,
+                offeredTransport: rolled.offeredTransport,
+                displayPrice: `$${rolled.amount.toFixed(2)} ${tipSuffix}`
             };
 
             const tierEl = document.getElementById('dasher-offer-tier');
             tierEl.textContent = badge.text;
-            tierEl.className = `inline-block text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 ${badge.classes}`;
+            tierEl.className = `inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 ${badge.classes}`;
 
-            document.getElementById('dasher-offer-amount').textContent = `$${payCalc.finalPay.toFixed(2)}`;
+            document.getElementById('dasher-offer-amount').textContent = `$${rolled.amount.toFixed(2)}`;
 
             const transportBonusEl = document.getElementById('dasher-offer-transport');
-            if (payCalc.transportBonus > 0) {
-                transportBonusEl.textContent = `🚗 +$${payCalc.transportBonus.toFixed(2)} TRANSPORT BONUS`;
+            if (rolled.offeredTransport > 0) {
+                transportBonusEl.textContent = `🚗 +$${rolled.offeredTransport.toFixed(2)} TRANSPORT BONUS`;
                 transportBonusEl.classList.remove('hidden');
             } else {
                 transportBonusEl.classList.add('hidden');
             }
 
-            const cleanTipDisplay = String(payCalc.tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
+            const cleanTipDisplay = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
             document.getElementById('dasher-offer-tip').textContent = `💵 + ${cleanTipDisplay}`;
             document.getElementById('dasher-offer-breakdown').textContent = formatOfferBreakdown(
-                payCalc.basePay70,
-                payCalc.transportBonus,
-                payCalc.maxTransport30,
-                payCalc.distanceMiles,
-                payCalc.tipSuffix
+                rolled.offeredBase,
+                rolled.offeredTransport,
+                tipSuffix
             );
 
             document.getElementById('dasher-offer-vehicle').textContent = mainTitle;
@@ -1457,16 +1471,17 @@
             document.getElementById('dasher-offer-city').textContent = (cityName === 'N/A' && zip5) ? 'Looking up...' : cityName;
             document.getElementById('dasher-map-origin-label').textContent = liveLocation ? 'Live GPS' : 'Home';
 
-            const effectiveDist = payCalc.distanceMiles;
+            const effectiveDist = job._liveDistanceMiles !== undefined ? job._liveDistanceMiles : job.distance_miles;
             const effectiveDrive = job._liveDrivingTime || job.driving_time;
+
             const routeRow = document.getElementById('dasher-offer-route-row');
             const routeTextEl = document.getElementById('dasher-offer-route');
             const distParts = [];
-            if (effectiveDist !== null && effectiveDist !== undefined) {
-                distParts.push(`${effectiveDist} miles`);
+            if (effectiveDist !== null && effectiveDist !== undefined && effectiveDist !== '') {
+                distParts.push(`${effectiveDist} mi`);
             }
             if (effectiveDrive && effectiveDrive !== 'N/A') {
-                distParts.push(`${effectiveDrive} drive`);
+                distParts.push(`${effectiveDrive}`);
             }
             if (distParts.length > 0) {
                 routeTextEl.textContent = distParts.join(' • ');
@@ -1573,40 +1588,39 @@
         });
 
         // --- NAVIGATION LOGIC ---
+        function applyActiveTabStyles(tab) {
+            activeTab = tab;
+            if (tab === 'jobs') {
+                navJobs.className = 'nav-btn bg-[#FF3008] text-white py-2.5 px-4 rounded-full font-extrabold text-sm transition shadow-sm';
+                navSchedule.className = 'nav-btn text-[#606060] hover:text-[#191919] py-2.5 px-4 rounded-full font-extrabold text-sm transition';
+            } else {
+                navSchedule.className = 'nav-btn bg-[#FF3008] text-white py-2.5 px-4 rounded-full font-extrabold text-sm transition shadow-sm';
+                navJobs.className = 'nav-btn text-[#606060] hover:text-[#191919] py-2.5 px-4 rounded-full font-extrabold text-sm transition';
+            }
+        }
+
         navJobs.addEventListener('click', () => {
             if (isAvailabilityDirty) {
-                showCustomMessage('You have unsaved changes to your schedule! Please click "Save Availability" at the bottom of the screen before leaving.', 'error');
+                showCustomMessage('You have unsaved changes to your schedule! Please tap "Save Availability" before leaving.', 'error');
                 return;
             }
-            jobsSection.insertBefore(topNav, noJobsMessage);
+            applyActiveTabStyles('jobs');
             jobsSection.classList.remove('hidden');
             availSection.classList.add('hidden');
-            navJobs.classList.replace('bg-white', 'bg-green-600');
-            navJobs.classList.replace('text-gray-800', 'text-white');
-            navJobs.classList.remove('border', 'border-gray-200');
-            navSchedule.classList.replace('bg-green-600', 'bg-white');
-            navSchedule.classList.replace('text-white', 'text-gray-800');
-            navSchedule.classList.add('border', 'border-gray-200');
             fetchJobs();
         });
 
         navSchedule.addEventListener('click', () => {
             if (isAvailabilityDirty) {
-                showCustomMessage('You have unsaved changes to your schedule! Please click "Save Availability" at the bottom of the screen before leaving.', 'error');
+                showCustomMessage('You have unsaved changes to your schedule! Please tap "Save Availability" before leaving.', 'error');
                 return;
             }
             clearDynamicPayTimers();
             clearContactUnlockTimer();
             document.getElementById('dasher-offer-modal').classList.add('hidden');
-            availNavSlot.appendChild(topNav);
+            applyActiveTabStyles('schedule');
             jobsSection.classList.add('hidden');
             availSection.classList.remove('hidden');
-            navSchedule.classList.replace('bg-white', 'bg-green-600');
-            navSchedule.classList.replace('text-gray-800', 'text-white');
-            navSchedule.classList.remove('border', 'border-gray-200');
-            navJobs.classList.replace('bg-green-600', 'bg-white');
-            navJobs.classList.replace('text-white', 'text-gray-800');
-            navJobs.classList.add('border', 'border-gray-200');
             loadAvailability();
         });
 
@@ -1616,15 +1630,16 @@
                 currentMessageBox = null;
             }
             const messageBox = document.createElement('div');
-            messageBox.className = 'fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-[200] p-4';
-            let bgColor = type === 'success' ? 'bg-green-50' : type === 'error' ? 'bg-red-50' : 'bg-blue-50';
-            let textColor = type === 'success' ? 'text-green-900' : type === 'error' ? 'text-red-900' : 'text-blue-900';
-            let btnStyle = 'bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl mt-2 w-full transition';
+            messageBox.className = 'fixed inset-0 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center z-[200] sm:p-4';
+            let accent = type === 'success' ? 'text-[#00875A] bg-[#E6F4EF]' : type === 'error' ? 'text-[#FF3008] bg-[#FFE3DD]' : 'text-[#0369A1] bg-[#E0F2FE]';
+            let icon = type === 'success' ? '✓' : type === 'error' ? '!' : 'i';
 
             messageBox.innerHTML = `
-                <div class="${bgColor} p-6 rounded-2xl shadow-xl max-w-sm w-full text-center border-t-4 ${type==='error' ? 'border-red-500' : (type==='success' ? 'border-green-500' : 'border-blue-500')}">
-                    <p class="text-base font-semibold ${textColor} mb-5">${message}</p>
-                    <button id="message-box-ok" class="${btnStyle}">OK</button>
+                <div class="dasher-popup-enter bg-white p-6 rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-sm w-full text-center border border-[#E7E7E7] safe-bottom-bar">
+                    <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+                    <div class="w-11 h-11 rounded-full ${accent} font-black text-lg flex items-center justify-center mx-auto mb-3">${icon}</div>
+                    <p class="text-base font-bold text-[#191919] mb-5 leading-snug">${message}</p>
+                    <button id="message-box-ok" class="dd-btn-red font-extrabold py-3.5 px-4 rounded-full w-full text-sm">OK</button>
                 </div>
             `;
             document.body.appendChild(messageBox);
@@ -1785,21 +1800,20 @@
                 }, earliestDelayMs);
             }
         }
-        
+
         function updateUI() {
             updateLocationStatusUI();
             if (authToken) {
                 loginSection.classList.add('hidden');
-                topNav.classList.remove('hidden');
+                dasherHeader.classList.remove('hidden');
                 startJobPolling();
-                
-                if (navJobs.classList.contains('bg-green-600')) {
-                    jobsSection.insertBefore(topNav, noJobsMessage);
+                applyActiveTabStyles(activeTab);
+
+                if (activeTab === 'jobs') {
                     jobsSection.classList.remove('hidden');
                     availSection.classList.add('hidden');
                     fetchJobs();
                 } else {
-                    availNavSlot.appendChild(topNav);
                     jobsSection.classList.add('hidden');
                     availSection.classList.remove('hidden');
                     loadAvailability();
@@ -1814,7 +1828,7 @@
                 clearDynamicPayTimers();
                 clearContactUnlockTimer();
                 loginSection.classList.remove('hidden');
-                topNav.classList.add('hidden');
+                dasherHeader.classList.add('hidden');
                 jobsSection.classList.add('hidden');
                 availSection.classList.add('hidden');
                 jobsList.innerHTML = '';
@@ -1850,7 +1864,7 @@
 
         logoutButton.addEventListener('click', () => {
             if (isAvailabilityDirty) {
-                showCustomMessage('You have unsaved changes to your schedule! Please click "Save Availability" before logging out.', 'error');
+                showCustomMessage('You have unsaved changes to your schedule! Please tap "Save Availability" before logging out.', 'error');
                 return;
             }
             stopJobPolling();
@@ -1870,7 +1884,7 @@
         async function loadAvailability() {
             if (!authToken) return;
             const grid = document.getElementById('schedule-grid');
-            grid.innerHTML = '<p class="text-center text-gray-600 font-medium py-10">Fetching schedule rules...</p>';
+            grid.innerHTML = '<p class="text-center text-[#606060] font-medium py-10">Fetching schedule rules...</p>';
             
             try {
                 const res = await fetch(`${API_BASE_URL}/contractor/availability`, {
@@ -1886,7 +1900,7 @@
                 renderSchedule(data.availability);
                 isAvailabilityDirty = false;
             } catch (e) { 
-                grid.innerHTML = '<p class="text-center text-red-500 font-bold py-10">Error loading schedule. Please check your connection.</p>';
+                grid.innerHTML = '<p class="text-center text-[#FF3008] font-bold py-10">Error loading schedule. Please check your connection.</p>';
             }
         }
 
@@ -1898,19 +1912,18 @@
             days.forEach(day => {
                 const dayCard = document.createElement('div');
                 const hasLockedSlots = day.locked_slots && day.locked_slots.length > 0;
-                const bgClass = hasLockedSlots ? 'bg-gray-50 border-gray-300' : 'bg-white border-blue-200';
-                dayCard.className = `p-5 rounded-2xl shadow-sm border ${bgClass} transition`;
+                dayCard.className = `dd-card p-4 sm:p-5 rounded-2xl transition`;
                 
-                let html = `<div class="flex justify-between items-center mb-4">
-                    <h3 class="font-bold text-lg text-gray-800">${day.display_date}</h3>
-                    ${hasLockedSlots ? `<span class="text-xs bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full font-bold flex items-center shadow-inner uppercase tracking-wider"><svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" fill-rule="evenodd"></path></svg> Removals Locked</span>` : ''}
+                let html = `<div class="flex justify-between items-center gap-2 mb-3.5">
+                    <h3 class="font-extrabold text-base text-[#191919]">${day.display_date}</h3>
+                    ${hasLockedSlots ? `<span class="text-[10px] bg-[#FEF3C7] text-[#92400E] px-2.5 py-1 rounded-full font-extrabold flex items-center uppercase tracking-wider"><svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" fill-rule="evenodd"></path></svg> Locked</span>` : ''}
                 </div>
-                <div class="flex flex-wrap gap-3">`;
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">`;
                 
                 AVAILABLE_SLOTS.forEach(slot => {
                     const isSelected = day.slots.includes(slot);
                     let hour = parseInt(slot.split(':')[0]);
-                    let displayTime = hour === 12 ? '12PM' : (hour < 12 ? hour + 'AM' : (hour - 12) + 'PM');
+                    let displayTime = hour === 12 ? '12 PM' : (hour < 12 ? hour + ' AM' : (hour - 12) + ' PM');
                     
                     const [yyyy, mm, dd] = day.date.split('-');
                     const [hh, mmm] = slot.split(':');
@@ -1919,18 +1932,20 @@
                     const isSlotLocked = day.locked_slots && day.locked_slots.includes(slot);
                     
                     let disabledStr = '';
-                    let opacityClass = 'cursor-pointer hover:shadow-md';
+                    let opacityClass = 'cursor-pointer active:scale-95';
                     
                     if (hasPassed) {
                         disabledStr = 'disabled';
-                        opacityClass = 'opacity-50 cursor-not-allowed';
+                        opacityClass = 'opacity-40 cursor-not-allowed';
                     } else if (isSlotLocked && isSelected) {
                         disabledStr = 'disabled';
-                        opacityClass = 'opacity-60 cursor-not-allowed';
+                        opacityClass = 'opacity-65 cursor-not-allowed';
                     }
                     
-                    const baseClass = "px-4 py-2 rounded-xl text-sm font-bold border transition-all select-none";
-                    const activeClass = isSelected ? "bg-green-500 text-white border-green-600 shadow" : "bg-white text-gray-600 border-gray-300";
+                    const baseClass = "py-2.5 px-2 rounded-full text-xs font-extrabold border text-center transition-all select-none";
+                    const activeClass = isSelected
+                        ? "bg-[#00875A] text-white border-[#00875A] shadow-xs"
+                        : "bg-[#FAFAFA] text-[#404040] border-[#E0E0E0] hover:border-[#BDBDBD]";
                     
                     html += `
                     <label class="${baseClass} ${activeClass} ${opacityClass}">
@@ -1946,15 +1961,15 @@
         }
 
         window.toggleSlotUI = function(checkbox) {
-            if(checkbox.disabled) return;
+            if (checkbox.disabled) return;
             isAvailabilityDirty = true;
             const label = checkbox.parentElement;
-            if(checkbox.checked) {
-                label.classList.remove("bg-white", "text-gray-600", "border-gray-300");
-                label.classList.add("bg-green-500", "text-white", "border-green-600", "shadow");
+            if (checkbox.checked) {
+                label.classList.remove("bg-[#FAFAFA]", "text-[#404040]", "border-[#E0E0E0]", "hover:border-[#BDBDBD]");
+                label.classList.add("bg-[#00875A]", "text-white", "border-[#00875A]", "shadow-xs");
             } else {
-                label.classList.add("bg-white", "text-gray-600", "border-gray-300");
-                label.classList.remove("bg-green-500", "text-white", "border-green-600", "shadow");
+                label.classList.add("bg-[#FAFAFA]", "text-[#404040]", "border-[#E0E0E0]", "hover:border-[#BDBDBD]");
+                label.classList.remove("bg-[#00875A]", "text-white", "border-[#00875A]", "shadow-xs");
             }
         };
 
@@ -1966,8 +1981,8 @@
             
             const availability = {};
             document.querySelectorAll('.slot-checkbox').forEach(cb => {
-                if(!availability[cb.dataset.date]) availability[cb.dataset.date] = [];
-                if(cb.checked) availability[cb.dataset.date].push(cb.value);
+                if (!availability[cb.dataset.date]) availability[cb.dataset.date] = [];
+                if (cb.checked) availability[cb.dataset.date].push(cb.value);
             });
             
             try {
@@ -1976,7 +1991,7 @@
                     headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({ availability })
                 });
-                if(res.ok) {
+                if (res.ok) {
                     showCustomMessage('Availability saved successfully! The dispatch calendar has been updated.', 'success');
                     isAvailabilityDirty = false;
                     loadAvailability();
@@ -1984,7 +1999,7 @@
                     const data = await res.json();
                     showCustomMessage(data.message || 'Failed to save availability.', 'error');
                 }
-            } catch(e) {
+            } catch (e) {
                 showCustomMessage('Network error occurred while saving availability.', 'error');
             }
             
@@ -2053,7 +2068,7 @@
 
             const startStr = `${yyyy}-${mm}-${dd}T${String(hh).padStart(2, '0')}:${String(min).padStart(2, '0')}:00${offset}`;
             const startDateTime = new Date(startStr);
-            if(isNaN(startDateTime.getTime())) throw new Error("Invalid Date");
+            if (isNaN(startDateTime.getTime())) throw new Error("Invalid Date");
             const endDateTime = new Date(startDateTime.getTime() + 5 * 60 * 60 * 1000);
 
             const toICalString = (date) => date.toISOString().replace(/[.:-]/g, '').slice(0, 15) + 'Z';
@@ -2065,7 +2080,7 @@
             clearDynamicPayTimers();
             clearContactUnlockTimer();
             jobsList.innerHTML = ''; 
-            noJobsMessage.textContent = 'Loading available jobs...';
+            noJobsMessage.textContent = 'Searching for nearby detail offers...';
             noJobsMessage.classList.remove('hidden');
 
             try {
@@ -2131,7 +2146,7 @@
                 
                 if (showJob) {
                     const jobCard = document.createElement('div');
-                    jobCard.className = 'bg-white-77 rounded-xl shadow-lg border border-gray-200 overflow-hidden flex flex-col';
+                    jobCard.className = 'dd-card rounded-3xl overflow-hidden flex flex-col';
 
                     const jobYear = String(job.vehicle_year || job.year || '').trim();
                     const jobMake = String(job.vehicle_make || job.make || '').trim();
@@ -2149,12 +2164,11 @@
                     const mapSubAttr = needsZipLookup ? `data-zip-map-sub="${zip5}"` : '';
                     const areaMapUrl = buildAreaMapUrl(job);
 
-                    const payCalc = calculateJobPayFromDistance(job);
+                    const { baseMax, transportMax, transportCap, tipSuffix } = parsePayComponents(job);
 
                     let mainTitle = [jobYear, jobMake, jobModel].filter(s => s && s !== "N/A").join(' ');
                     mainTitle = mainTitle.trim() || dealName || "Untitled Job";
 
-                    let payClass = "bg-green-600 text-white"; 
                     let jobDescriptionHTML = '';
                     
                     // 1. Customer Notes Component
@@ -2162,9 +2176,9 @@
                     const jobNotes = String(job.job_notes || '').trim();
                     if (jobNotes && jobNotes !== "N/A") {
                         jobNotesHTML = `
-                            <div class="mt-4 border-t pt-4 border-gray-200">
-                                <h4 class="text-xs uppercase text-gray-500 font-semibold mb-3">Customer Notes</h4>
-                                <div class="text-sm text-gray-700 bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
+                            <div class="mt-3.5 pt-3.5 border-t border-[#F0F0F0]">
+                                <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2">Customer Notes</h4>
+                                <div class="text-sm text-[#404040] bg-[#FFFBEB] border border-[#FDE68A] p-3 rounded-2xl">
                                     <p class="whitespace-pre-wrap">${jobNotes}</p>
                                 </div>
                             </div>`;
@@ -2175,12 +2189,12 @@
                     const aiNotes = String(job.ai_notes || '').trim();
                     if (aiNotes && aiNotes !== "N/A" && aiNotes !== "undefined" && aiNotes !== "null") {
                         aiWorkOrderHTML = `
-                            <div class="mt-4 border-t pt-4 border-gray-200">
+                            <div class="mt-3.5 pt-3.5 border-t border-[#F0F0F0]">
                                 <div class="flex items-center gap-2 mb-2">
-                                    <span class="bg-blue-600 text-white text-[10px] font-black uppercase px-2 py-0.5 rounded">AI Work Order</span>
-                                    <h4 class="text-xs uppercase text-blue-700 font-bold">Scope & Pay Justification</h4>
+                                    <span class="bg-[#191919] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded-full">AI Work Order</span>
+                                    <h4 class="text-[11px] uppercase tracking-wider text-[#606060] font-bold">Scope &amp; Justification</h4>
                                 </div>
-                                <div class="text-sm text-blue-950 bg-blue-50/90 border border-blue-200 p-4 rounded-xl leading-relaxed whitespace-pre-wrap font-medium">${aiNotes}</div>
+                                <div class="text-sm text-[#1E3A8A] bg-[#EFF6FF] border border-[#BFDBFE] p-3.5 rounded-2xl leading-relaxed whitespace-pre-wrap font-medium">${aiNotes}</div>
                             </div>`;
                     }
 
@@ -2191,97 +2205,98 @@
                         hasDriveTime ? `${job.driving_time}` : ''
                     ].filter(Boolean);
 
-                    // Light Map Pop Pill HTML
+                    // DoorDash Light Map Strip
                     const mapPopBadgeHTML = (distanceRouteParts.length > 0 || cityStr !== 'N/A' || zip5) ? `
-                        <div class="mini-map-bg rounded-xl p-3 mb-4 border border-slate-200 flex items-center justify-between gap-2 text-slate-800 shadow-sm">
+                        <div class="mini-map-bg rounded-2xl p-3 mb-3.5 border border-[#E2E8F0] flex items-center justify-between gap-2 text-[#191919]">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="map-pin-pop relative w-9 h-9 rounded-full bg-red-100 border-2 border-red-500 flex items-center justify-center flex-shrink-0">
-                                    <span class="absolute inset-0 rounded-full bg-red-400/30 animate-ping"></span>
-                                    <svg class="w-4 h-4 text-red-600 relative z-10" fill="currentColor" viewBox="0 0 20 20">
+                                <div class="map-pin-pop relative w-9 h-9 rounded-full bg-[#FFE3DD] border-2 border-[#FF3008] flex items-center justify-center flex-shrink-0">
+                                    <span class="absolute inset-0 rounded-full bg-[#FF3008]/25 animate-ping"></span>
+                                    <svg class="w-4 h-4 text-[#FF3008] relative z-10" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path>
                                     </svg>
                                 </div>
                                 <div class="min-w-0">
-                                    <div id="job-map-route-${job.id}" class="text-xs font-black text-slate-900 truncate">
+                                    <div id="job-map-route-${job.id}" class="text-xs font-extrabold text-[#191919] truncate">
                                         ${distanceRouteParts.length > 0 ? distanceRouteParts.join(' • ') : 'Local Area'}
                                     </div>
-                                    <div ${mapSubAttr} class="text-[11px] font-semibold text-sky-700 truncate">
+                                    <div ${mapSubAttr} class="text-[11px] font-semibold text-[#606060] truncate">
                                         ${cityStr !== 'N/A' ? cityStr : ''}${cityStr !== 'N/A' && job.zip_code && job.zip_code !== 'N/A' ? ' • ' : ''}${job.zip_code && job.zip_code !== 'N/A' ? job.zip_code : ''}
                                     </div>
                                 </div>
                             </div>
                             ${areaMapUrl ? `
-                            <a href="${areaMapUrl}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 shadow-sm transition">
-                                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                            <a href="${areaMapUrl}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 bg-white hover:bg-[#F5F5F5] border border-[#E0E0E0] text-[#191919] text-xs font-extrabold px-3 py-1.5 rounded-full inline-flex items-center gap-1 shadow-xs transition">
+                                <svg class="w-3.5 h-3.5 text-[#FF3008]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
                                 Map
                             </a>` : ''}
                         </div>` : '';
 
-                    // --- PENDING JOB VIEW ---
+                    // --- PENDING JOB VIEW (DoorDash Dasher Offer Card + V33 Dynamic Pay Engine) ---
                     if (job.status === 'pending') {
                         currentPendingJobs.push(job);
+                        const rolled = rollDynamicOffer(baseMax, transportMax);
                         const cycleMs = OFFER_INTERVAL_MS;
                         dynamicOffers[job.id] = {
-                            baseMax: payCalc.basePay70,
-                            maxTransport: payCalc.maxTransport30,
-                            tipSuffix: payCalc.tipSuffix,
-                            offeredBase: payCalc.basePay70,
-                            offeredTransport: payCalc.transportBonus,
-                            currentOffer: payCalc.finalPay,
-                            distanceMiles: payCalc.distanceMiles,
-                            pct: payCalc.pct,
+                            baseMax,
+                            transportMax,
+                            transportCap,
+                            tipSuffix,
+                            offeredBase: rolled.offeredBase,
+                            offeredTransport: rolled.offeredTransport,
+                            currentOffer: rolled.amount,
+                            pct: rolled.pct,
                             cycleMs,
                             nextRefreshAt: Date.now() + cycleMs
                         };
-                        const badge = getTierBadge(payCalc.pct, payCalc.transportBonus);
-                        const initialDisplay = `$${payCalc.finalPay.toFixed(2)} ${payCalc.tipSuffix}`;
-                        const cleanTipDisplay = String(payCalc.tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
+                        const badge = getTierBadge(rolled.pct);
+                        const initialDisplay = `$${rolled.amount.toFixed(2)} ${tipSuffix}`;
+                        const cleanTipDisplay = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
 
                         jobDescriptionHTML = `
-                            <div class="p-5">
-                                <h3 class="text-xl font-semibold text-gray-900 mb-3">${mainTitle}</h3>
-                                ${mapPopBadgeHTML}
-                                <div class="space-y-2 mb-4 text-gray-700">
-                                    ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<p><strong>Service:</strong> ${serviceLevelStr}</p>` : ''}
-                                    <p><strong>City:</strong> <span ${cityTextAttr} class="font-semibold text-gray-900">${displayCityText}</span></p>
-                                    <p class="${hasDistance ? '' : 'hidden'}"><strong>Distance:</strong> <span id="job-distance-text-${job.id}">${hasDistance ? `${job.distance_miles} miles${liveLocation ? '' : ' (from home address)'}` : ''}</span></p>
-                                    <p class="${hasDriveTime ? '' : 'hidden'}"><strong>Est. Driving Time:</strong> <span id="job-drivetime-text-${job.id}">${hasDriveTime ? job.driving_time : ''}</span></p>
-                                    ${job.zip_code && job.zip_code !== "N/A" ? `<p><strong>Zip:</strong> ${job.zip_code}</p>` : ''}
-                                    ${job.appointment_date && job.appointment_date !== "N/A" ? `<p><strong>Date:</strong> ${formatAppointmentDate(job.appointment_date)}</p>` : ''}
-                                    ${job.appointment_time && job.appointment_time !== "N/A" ? `<p><strong>Time:</strong> ${formatAppointmentTime(job.appointment_time)}</p>` : ''}
+                            <div class="p-4 sm:p-5">
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <span id="dyn-tier-${job.id}" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${badge.classes}">${badge.text}</span>
+                                    <span class="text-[11px] text-[#767676] font-bold uppercase tracking-wide">Live Offer</span>
                                 </div>
-                                ${estTimeStr && estTimeStr !== "N/A" ? `<p class="text-sm text-gray-500 mt-3">Est. Time: ${estTimeStr} hours</p>` : ''}
+
+                                <div class="flex items-baseline justify-between gap-3 mb-3">
+                                    <h3 class="text-lg sm:text-xl font-black text-[#191919] tracking-tight leading-snug">${mainTitle}</h3>
+                                    <span id="dyn-amount-${job.id}" class="text-2xl sm:text-3xl font-black text-[#00875A] tabular-nums flex-shrink-0">$${rolled.amount.toFixed(2)}</span>
+                                </div>
+
+                                ${mapPopBadgeHTML}
+
+                                <!-- Bonus Pills -->
+                                <div class="flex items-center gap-2 flex-wrap mb-3">
+                                    <span id="dyn-transport-${job.id}" class="${rolled.offeredTransport > 0 ? '' : 'hidden'} inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">
+                                        🚗 +$${rolled.offeredTransport.toFixed(2)} TRANSPORT
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#00875A] bg-[#E6F4EF] px-3 py-1 rounded-full">
+                                        💵 + ${cleanTipDisplay}
+                                    </span>
+                                </div>
+                                <p id="dyn-breakdown-${job.id}" class="text-xs text-[#606060] font-medium mb-3.5">${formatOfferBreakdown(rolled.offeredBase, rolled.offeredTransport, tipSuffix)}</p>
+
+                                <!-- Clean Detail Rows -->
+                                <div class="space-y-1.5 text-sm text-[#404040] bg-[#FAFAFA] rounded-2xl p-3.5 border border-[#EFEFEF]">
+                                    ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<p class="flex justify-between gap-2"><span class="text-[#767676]">Service</span><span class="font-bold text-[#191919] text-right">${serviceLevelStr}</span></p>` : ''}
+                                    <p class="flex justify-between gap-2"><span class="text-[#767676]">City</span><span ${cityTextAttr} class="font-bold text-[#191919] text-right">${displayCityText}</span></p>
+                                    <p class="flex justify-between gap-2 ${hasDistance ? '' : 'hidden'}"><span class="text-[#767676]">Distance</span><span id="job-distance-text-${job.id}" class="font-semibold text-[#191919] text-right">${hasDistance ? `${job.distance_miles} miles${liveLocation ? ' (live GPS)' : ''}` : ''}</span></p>
+                                    <p class="flex justify-between gap-2 ${hasDriveTime ? '' : 'hidden'}"><span class="text-[#767676]">Drive Time</span><span id="job-drivetime-text-${job.id}" class="font-semibold text-[#191919] text-right">${hasDriveTime ? job.driving_time : ''}</span></p>
+                                    ${job.zip_code && job.zip_code !== "N/A" ? `<p class="flex justify-between gap-2"><span class="text-[#767676]">Zip</span><span class="font-semibold text-[#191919] text-right">${job.zip_code}</span></p>` : ''}
+                                    ${job.appointment_date && job.appointment_date !== "N/A" ? `<p class="flex justify-between gap-2"><span class="text-[#767676]">Date</span><span class="font-semibold text-[#191919] text-right">${formatAppointmentDate(job.appointment_date)}</span></p>` : ''}
+                                    ${job.appointment_time && job.appointment_time !== "N/A" ? `<p class="flex justify-between gap-2"><span class="text-[#767676]">Time</span><span class="font-semibold text-[#191919] text-right">${formatAppointmentTime(job.appointment_time)}</span></p>` : ''}
+                                    ${estTimeStr && estTimeStr !== "N/A" ? `<p class="flex justify-between gap-2"><span class="text-[#767676]">Est. Duration</span><span class="font-semibold text-[#191919] text-right">${estTimeStr} hrs</span></p>` : ''}
+                                </div>
+
                                 ${jobNotesHTML}
                                 ${aiWorkOrderHTML}
                             </div>
-                            <div class="bg-gradient-to-b from-slate-50 to-emerald-50/70 px-5 py-4 border-t border-gray-200 space-y-3 text-slate-900">
-                                <div class="flex items-center justify-between">
-                                    <span id="dyn-tier-${job.id}" class="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${badge.classes}">${badge.text}</span>
-                                    <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">70/30 + $1.50/mi</span>
+                            <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3">
+                                <div class="w-full h-1 bg-[#FFE3DD] rounded-full overflow-hidden">
+                                    <div id="dyn-bar-${job.id}" class="h-full bg-[#FF3008]" style="width: 100%"></div>
                                 </div>
-
-                                <div class="text-center space-y-2 py-1">
-                                    <div class="flex items-baseline justify-center gap-2 flex-wrap">
-                                        <span id="dyn-amount-${job.id}" class="text-3xl font-black text-emerald-700 tabular-nums">$${payCalc.finalPay.toFixed(2)}</span>
-                                    </div>
-                                    <div class="flex items-center justify-center gap-2 flex-wrap">
-                                        <span id="dyn-transport-${job.id}" class="${payCalc.transportBonus > 0 ? '' : 'hidden'} inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-sky-800 bg-sky-100 border border-sky-300 px-3 py-1.5 rounded-xl shadow-sm">
-                                            🚗 +$${payCalc.transportBonus.toFixed(2)} TRANSPORT BONUS
-                                        </span>
-                                        <span class="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-amber-800 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl shadow-sm">
-                                            💵 + ${cleanTipDisplay}
-                                        </span>
-                                    </div>
-                                    <p id="dyn-breakdown-${job.id}" class="text-xs text-slate-700 font-semibold">${formatOfferBreakdown(payCalc.basePay70, payCalc.transportBonus, payCalc.maxTransport30, payCalc.distanceMiles, payCalc.tipSuffix)}</p>
-                                </div>
-
-                                <div class="w-full h-1 bg-gray-200 rounded-full overflow-hidden">
-                                    <div id="dyn-bar-${job.id}" class="h-full bg-emerald-500" style="width: 100%"></div>
-                                </div>
-
-                                <div class="pt-1">
-                                    <button data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${payCalc.finalPay.toFixed(2)}" data-offered-base="${payCalc.basePay70.toFixed(2)}" data-offered-transport="${payCalc.transportBonus.toFixed(2)}" class="accept-button w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:shadow-outline transition duration-300 ease-in-out shadow-sm">Accept Job</button>
-                                </div>
+                                <button data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" data-offered-base="${rolled.offeredBase.toFixed(2)}" data-offered-transport="${rolled.offeredTransport.toFixed(2)}" class="accept-button w-full dd-btn-red font-extrabold py-3.5 px-5 rounded-full text-base shadow-md shadow-[#FF3008]/20">Accept Order</button>
                             </div>`;
                             
                     // --- ACCEPTED JOB VIEW ---
@@ -2290,60 +2305,60 @@
 
                         const cachedRate = localStorage.getItem(`acceptedRate_${job.id}`);
                         const cachedTransport = localStorage.getItem(`acceptedTransport_${job.id}`);
-                        const fallbackTotal = payCalc.finalPay;
+                        const fallbackTotal = baseMax + transportMax;
                         const resolvedRate = (job.accepted_pay_rate !== null && job.accepted_pay_rate !== undefined && parseFloat(job.accepted_pay_rate) > 0)
                             ? parseFloat(job.accepted_pay_rate)
                             : (cachedRate && parseFloat(cachedRate) > 0 ? parseFloat(cachedRate) : fallbackTotal);
 
                         const resolvedTransport = (job.accepted_transportation_pay !== null && job.accepted_transportation_pay !== undefined && parseFloat(job.accepted_transportation_pay) > 0)
                             ? parseFloat(job.accepted_transportation_pay)
-                            : (cachedTransport && parseFloat(cachedTransport) > 0 ? parseFloat(cachedTransport) : payCalc.transportBonus);
+                            : (cachedTransport && parseFloat(cachedTransport) > 0 ? parseFloat(cachedTransport) : transportMax);
 
-                        const acceptedDisplay = `$${resolvedRate.toFixed(2)} ${payCalc.tipSuffix}`;
-                        const cleanTipDisplay = String(payCalc.tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
+                        const acceptedDisplay = `$${resolvedRate.toFixed(2)} ${tipSuffix}`;
+                        const cleanTipDisplay = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
 
                         let customerDetails = '';
                         if (job.customer_name && job.customer_name !== "N/A") {
-                            customerDetails += `<div class="flex items-center"><svg class="w-4 h-4 mr-2 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg> <span>${job.customer_name}</span></div>`;
+                            customerDetails += `<div class="flex items-center font-semibold text-[#191919]"><svg class="w-4 h-4 mr-2 text-[#767676] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg> <span>${job.customer_name}</span></div>`;
                         }
                         if (job.customer_address && job.customer_address !== "N/A") {
-                            customerDetails += `<div class="flex items-start mt-2"><svg class="w-4 h-4 mr-2 mt-1 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.customer_address)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline"><span class="address-display">${formatCustomerAddress(job.customer_address)}</span></a></div>`;
+                            customerDetails += `<div class="flex items-start mt-2"><svg class="w-4 h-4 mr-2 mt-1 text-[#FF3008] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.customer_address)}" target="_blank" rel="noopener noreferrer" class="text-[#0369A1] font-semibold hover:underline"><span class="address-display">${formatCustomerAddress(job.customer_address)}</span></a></div>`;
                         }
 
                         const maskedNum = job.masked_phone || (job.customer_phone && job.customer_phone !== "N/A" ? job.customer_phone : null);
                         let maskedContactHTML = '';
                         if (job.can_contact_client && maskedNum) {
                             maskedContactHTML = `
-                                <div class="mt-3 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2.5">
+                                <div class="mt-3 p-3.5 bg-[#E6F4EF] border border-[#A7F3D0] rounded-2xl space-y-2.5">
                                     <div class="flex items-center justify-between flex-wrap gap-2">
-                                        <div class="flex items-center text-emerald-950 font-semibold">
-                                            <svg class="w-4 h-4 mr-2 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
-                                            <span>Client Masked Number: </span>
-                                            <a href="tel:${maskedNum}" class="ml-1 text-blue-700 font-bold hover:underline">${formatPhoneDisplay(maskedNum)}</a>
+                                        <div class="flex items-center text-[#065F46] font-bold text-xs sm:text-sm">
+                                            <svg class="w-4 h-4 mr-1.5 text-[#00875A] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                                            <span>Masked: </span>
+                                            <a href="tel:${maskedNum}" class="ml-1 text-[#00875A] underline font-extrabold">${formatPhoneDisplay(maskedNum)}</a>
                                         </div>
-                                        <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full">Masked &amp; Recorded</span>
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white text-[#065F46] px-2 py-0.5 rounded-full">Recorded</span>
                                     </div>
-                                    <button data-job-id="${job.id}" class="call-client-button w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg text-sm flex items-center justify-center gap-2 transition shadow-sm">
+                                    <button data-job-id="${job.id}" class="call-client-button w-full bg-[#00875A] hover:bg-[#00704A] text-white font-extrabold py-3 px-4 rounded-full text-sm flex items-center justify-center gap-2 transition shadow-sm">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
                                         Call Client
                                     </button>
-                                    <p class="text-[11px] text-emerald-800 text-center">Calls connect through the masked number and are recorded for quality assurance.</p>
+                                    <p class="text-[11px] text-[#065F46] text-center">Calls connect through the masked number and are recorded for quality assurance.</p>
                                 </div>`;
                         } else {
                             const unlockDisplay = formatUnlockTime(job.contact_unlock_time);
                             maskedContactHTML = `
-                                <div class="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-start gap-2 text-gray-600 text-xs">
-                                    <svg class="w-4 h-4 mt-0.5 text-gray-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
+                                <div class="mt-3 p-3 bg-[#F5F5F5] border border-[#E7E7E7] rounded-2xl flex items-start gap-2 text-[#606060] text-xs">
+                                    <svg class="w-4 h-4 mt-0.5 text-[#767676] flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg>
                                     <div>
-                                        <span class="font-semibold text-gray-700">Client calling locked</span>
-                                        <p class="mt-0.5">Masked phone number &amp; Call Client button unlock 1 hour before start${unlockDisplay ? ` (${unlockDisplay} CT)` : ''}.</p>
+                                        <span class="font-bold text-[#191919]">Client calling locked</span>
+                                        <p class="mt-0.5">Unlocks 1 hour before start${unlockDisplay ? ` (${unlockDisplay} CT)` : ''}.</p>
                                     </div>
                                 </div>`;
                         }
 
                         let largeAppointmentInfo = '';
                         if (job.appointment_date && job.appointment_date !== "N/A") {
-                            largeAppointmentInfo = `<div class="flex items-center text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> <span>${formatAppointmentDate(job.appointment_date)}${job.appointment_time !== "N/A" ? ' at ' + formatAppointmentTime(job.appointment_time) : ''}</span></div>`;
+                            largeAppointmentInfo = `<div class="flex items-center text-sm font-bold text-[#191919]"><svg class="w-4 h-4 mr-2 text-[#FF3008] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> <span>${formatAppointmentDate(job.appointment_date)}${job.appointment_time !== "N/A" ? ' at ' + formatAppointmentTime(job.appointment_time) : ''}</span></div>`;
                         }
 
                         let icsUri = '';
@@ -2361,40 +2376,49 @@
                                 const photos = typeof job.before_photos === 'string' ? JSON.parse(job.before_photos) : job.before_photos;
                                 if (Array.isArray(photos) && photos.length > 0) {
                                     beforePhotosHTML = `
-                                        <div class="mt-4 border-t pt-4 border-gray-200">
-                                            <h4 class="text-xs uppercase text-blue-600 font-semibold mb-3">AI Scan - Before Photos</h4>
-                                            <div class="flex overflow-x-auto space-x-3 pb-3 no-scrollbar snap-x">
+                                        <div class="mt-3.5 pt-3.5 border-t border-[#F0F0F0]">
+                                            <h4 class="text-[11px] uppercase tracking-wider text-[#0369A1] font-bold mb-2.5">AI Scan - Before Photos</h4>
+                                            <div class="flex overflow-x-auto space-x-2.5 pb-2 no-scrollbar snap-x">
                                     `;
                                     photos.forEach(url => {
                                         const resolvedUrl = formatPhotoUrl(url);
-                                        beforePhotosHTML += `<img src="${resolvedUrl}" class="h-28 w-28 object-cover rounded-xl shadow-sm border border-slate-200 flex-shrink-0 snap-center cursor-pointer" onclick="window.open('${resolvedUrl}', '_blank')">`;
+                                        beforePhotosHTML += `<img src="${resolvedUrl}" class="h-24 w-24 object-cover rounded-2xl shadow-xs border border-[#E7E7E7] flex-shrink-0 snap-center cursor-pointer" onclick="window.open('${resolvedUrl}', '_blank')">`;
                                     });
                                     beforePhotosHTML += `</div></div>`;
                                 }
-                            } catch(e) {}
+                            } catch (e) {}
                         }
 
                         jobDescriptionHTML = `
-                            <div class="p-4 bg-green-50 border-b border-green-200"><h3 class="text-lg font-bold text-green-800">Job Accepted!</h3></div>
-                            <div class="p-5 flex-grow">
-                                <div><h4 class="text-xs uppercase text-gray-500 font-semibold mb-1">Vehicle</h4><p class="text-2xl font-bold text-gray-800">${mainTitle}</p></div>
-                                
-                                <div class="mt-4 border-t pt-4 border-gray-200">
-                                    <h4 class="text-xs uppercase text-gray-500 font-semibold mb-2">When & Where</h4>
-                                    ${mapPopBadgeHTML}
-                                    <div class="text-gray-700 space-y-2">
-                                        ${largeAppointmentInfo}
-                                        <div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg><span><strong>City:</strong> <span ${cityTextAttr}>${displayCityText}</span></span></div>
-                                        ${hasDistance || hasDriveTime ? `<div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg><span>${[hasDistance ? `${job.distance_miles} miles` : '', hasDriveTime ? `${job.driving_time} drive` : ''].filter(Boolean).join(' • ')}</span></div>` : ''}
-                                        ${job.zip_code && job.zip_code !== "N/A" ? `<div class="flex items-center mt-2 text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg><span>${job.zip_code}</span></div>` : ''}
-                                        ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<div class="flex items-center text-base text-gray-800 font-medium"><svg class="w-5 h-5 mr-2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg><span>${serviceLevelStr}</span></div>` : ''}
-                                    </div>
-                                    ${icsUri ? `<a href="${icsUri}" download="${eventTitle}.ics" class="inline-block w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-3 rounded-lg transition text-sm text-center mt-4 shadow-sm">Add to Calendar</a>` : ''}
+                            <div class="px-4 sm:px-5 py-3 bg-[#E6F4EF] border-b border-[#A7F3D0] flex items-center justify-between">
+                                <span class="inline-flex items-center gap-1.5 text-sm font-black text-[#065F46]">
+                                    <span class="w-2 h-2 rounded-full bg-[#00875A]"></span>
+                                    Active Detail Accepted
+                                </span>
+                                <span class="text-xs font-extrabold text-[#00875A]">$${resolvedRate.toFixed(2)}</span>
+                            </div>
+                            <div class="p-4 sm:p-5 flex-grow">
+                                <div class="mb-3.5">
+                                    <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-0.5">Vehicle</h4>
+                                    <p class="text-xl font-black text-[#191919] tracking-tight">${mainTitle}</p>
                                 </div>
                                 
-                                <div class="mt-4 border-t pt-4 border-gray-200">
-                                    <h4 class="text-xs uppercase text-gray-500 font-semibold mb-3">Customer Details</h4>
-                                    <div class="text-sm text-gray-700 space-y-2">
+                                <div class="pt-3.5 border-t border-[#F0F0F0]">
+                                    <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2.5">When &amp; Where</h4>
+                                    ${mapPopBadgeHTML}
+                                    <div class="text-[#404040] space-y-2 text-sm bg-[#FAFAFA] p-3.5 rounded-2xl border border-[#EFEFEF]">
+                                        ${largeAppointmentInfo}
+                                        <div class="flex items-center"><svg class="w-4 h-4 mr-2 text-[#767676] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg><span><strong>City:</strong> <span ${cityTextAttr}>${displayCityText}</span></span></div>
+                                        ${hasDistance || hasDriveTime ? `<div class="flex items-center"><svg class="w-4 h-4 mr-2 text-[#767676] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg><span>${[hasDistance ? `${job.distance_miles} miles` : '', hasDriveTime ? `${job.driving_time} drive` : ''].filter(Boolean).join(' • ')}</span></div>` : ''}
+                                        ${job.zip_code && job.zip_code !== "N/A" ? `<div class="flex items-center"><svg class="w-4 h-4 mr-2 text-[#767676] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path></svg><span>${job.zip_code}</span></div>` : ''}
+                                        ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<div class="flex items-center font-semibold text-[#191919]"><svg class="w-4 h-4 mr-2 text-[#767676] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg><span>${serviceLevelStr}</span></div>` : ''}
+                                    </div>
+                                    ${icsUri ? `<a href="${icsUri}" download="${eventTitle}.ics" class="inline-block w-full bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold py-2.5 px-4 rounded-full transition text-xs text-center mt-3">Add to Calendar</a>` : ''}
+                                </div>
+                                
+                                <div class="mt-3.5 pt-3.5 border-t border-[#F0F0F0]">
+                                    <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2.5">Customer Details</h4>
+                                    <div class="text-sm text-[#404040] space-y-2">
                                         ${customerDetails}
                                         ${maskedContactHTML}
                                     </div>
@@ -2404,27 +2428,27 @@
                                 ${aiWorkOrderHTML}
                                 ${beforePhotosHTML}
                                 
-                                <div class="mt-4 border-t pt-4 border-gray-200">
-                                    <h4 class="text-xs uppercase text-gray-500 font-semibold mb-2">Locked Accepted Pay</h4>
-                                    <div class="bg-emerald-50/80 border border-emerald-200 text-slate-900 rounded-xl p-4 text-center space-y-2.5 shadow-sm">
-                                        <div class="text-2xl font-black text-emerald-700 tabular-nums">$${resolvedRate.toFixed(2)}</div>
+                                <div class="mt-3.5 pt-3.5 border-t border-[#F0F0F0]">
+                                    <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2">Locked Payout</h4>
+                                    <div class="bg-[#FAFAFA] border border-[#E7E7E7] rounded-2xl p-4 text-center space-y-2">
+                                        <div class="text-2xl font-black text-[#00875A] tabular-nums">$${resolvedRate.toFixed(2)}</div>
                                         <div class="flex items-center justify-center gap-2 flex-wrap">
-                                            ${resolvedTransport > 0 ? `<span class="inline-flex items-center gap-1.5 text-xs font-black text-sky-800 bg-sky-100 border border-sky-300 px-3 py-1.5 rounded-xl">🚗 +$${resolvedTransport.toFixed(2)} TRANSPORT BONUS</span>` : ''}
-                                            <span class="inline-flex items-center gap-1 text-xs font-extrabold text-amber-800 bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-xl">💵 + ${cleanTipDisplay}</span>
+                                            ${resolvedTransport > 0 ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">🚗 +$${resolvedTransport.toFixed(2)} TRANSPORT</span>` : ''}
+                                            <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#00875A] bg-[#E6F4EF] px-3 py-1 rounded-full">💵 + ${cleanTipDisplay}</span>
                                         </div>
-                                        <div class="${payClass} text-xs font-bold py-1.5 px-3 rounded-lg inline-block">Locked Rate: ${acceptedDisplay}</div>
+                                        <p class="text-[11px] font-bold text-[#606060]">Locked Rate: ${acceptedDisplay}</p>
                                     </div>
                                 </div>
                                 
                                 ${job.customer_phone && job.customer_phone !== "N/A" ? `
-                                <div class="my-4">
-                                    <button data-phone="${job.customer_phone}" data-sms-type="review" class="send-sms-button w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-lg text-base transition shadow-sm">Request review</button>
-                                    <p class="text-xs text-gray-600 font-semibold text-center mt-1.5">5 Star Review Car Photo Earns $12</p>
+                                <div class="mt-4">
+                                    <button data-phone="${job.customer_phone}" data-sms-type="review" class="send-sms-button w-full bg-[#191919] hover:bg-[#333333] text-white font-extrabold py-3.5 px-4 rounded-full text-sm transition shadow-sm">Request Review SMS</button>
+                                    <p class="text-[11px] text-[#606060] font-semibold text-center mt-1.5">5 Star Review Car Photo Earns $12</p>
                                 </div>` : ''}
                                 
-                                <div class="mt-5">
-                                    <a href="https://inspection.michieauto.com/?job_id=${job.id}&v-year=${encodeURIComponent(jobYear)}&v-make=${encodeURIComponent(jobMake)}&v-model=${encodeURIComponent(jobModel)}&s-level=${encodeURIComponent(job.service_level || '')}" target="_blank" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-4 rounded-xl flex items-center justify-center text-lg shadow-md transition">
-                                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                <div class="mt-3">
+                                    <a href="https://inspection.michieauto.com/?job_id=${job.id}&v-year=${encodeURIComponent(jobYear)}&v-make=${encodeURIComponent(jobMake)}&v-model=${encodeURIComponent(jobModel)}&s-level=${encodeURIComponent(job.service_level || '')}" target="_blank" class="w-full dd-btn-red font-extrabold py-4 rounded-full flex items-center justify-center text-base shadow-md shadow-[#FF3008]/20">
+                                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                                         Start Detail Inspection
                                     </a>
                                 </div>
@@ -2525,7 +2549,7 @@
             
             const acceptBtns = document.querySelectorAll(`button.accept-button[data-job-id="${jobId}"]`);
             
-            acceptBtns.forEach(b => { b.disabled = true; b.classList.add('opacity-50'); if(actionType === 'accept') b.textContent = 'Processing...'; });
+            acceptBtns.forEach(b => { b.disabled = true; b.classList.add('opacity-50'); if (actionType === 'accept') b.textContent = 'Processing...'; });
 
             const fetchOptions = {
                 method: 'POST',
@@ -2567,7 +2591,7 @@
                 else {
                     const data = await response.json();
                     showCustomMessage(data.message || 'Failed action.', 'error');
-                    acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Job'; });
+                    acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Order'; });
                     if (currentPendingJobs.some(j => String(j.id) === String(jobId))) {
                         activeUnacceptedJobIds.add(String(jobId));
                         startNewJobAlertSound();
@@ -2575,7 +2599,7 @@
                 }
             } catch (error) {
                 showCustomMessage('Network error occurred.', 'error');
-                acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Job'; });
+                acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Order'; });
                 if (currentPendingJobs.some(j => String(j.id) === String(jobId))) {
                     activeUnacceptedJobIds.add(String(jobId));
                     startNewJobAlertSound();
