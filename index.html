@@ -32,7 +32,6 @@
             padding-bottom: env(safe-area-inset-bottom);
         }
 
-        /* Subtle background texture under clean card surface */
         body::before {
             content: '';
             position: fixed;
@@ -77,12 +76,10 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Prevent iOS auto-zoom on form inputs */
         input, select, textarea {
             font-size: 16px !important;
         }
 
-        /* Offer & Map Animations */
         @keyframes payPop {
             0% { transform: scale(1); }
             40% { transform: scale(1.07); }
@@ -117,7 +114,6 @@
             animation: routeDashFlow 1.2s linear infinite;
         }
 
-        /* Crisp light vector map backdrop */
         .mini-map-bg {
             background-color: #F4F6F8;
             background-image:
@@ -160,7 +156,6 @@
     <!-- Random Incoming Offer Bottom Sheet / Popup -->
     <div id="dasher-offer-modal" class="fixed inset-0 bg-black/60 hidden z-[90] flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm">
         <div class="dasher-popup-enter bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-[#E7E7E7] safe-bottom-bar max-h-[94vh] overflow-y-auto">
-            <!-- Header Bar -->
             <div class="bg-[#FF3008] text-white px-5 pt-2.5 pb-3.5">
                 <div class="w-10 h-1 bg-white/40 rounded-full mx-auto mb-2.5 sm:hidden"></div>
                 <div class="flex items-center justify-between">
@@ -174,16 +169,13 @@
                     </div>
                 </div>
             </div>
-            <!-- Countdown Progress Bar -->
             <div class="w-full h-1.5 bg-[#FFE3DD]">
                 <div id="dasher-offer-progress" class="h-full bg-[#FF3008] transition-all duration-1000 ease-linear" style="width: 100%"></div>
             </div>
 
             <div class="p-4 sm:p-5">
-                <!-- Mini Route Map & Distance Pop -->
                 <div class="mini-map-bg rounded-2xl p-3.5 mb-3.5 border border-[#E2E8F0] relative overflow-hidden">
                     <div class="flex items-center justify-between relative z-10">
-                        <!-- Origin Pin (You) -->
                         <div class="flex flex-col items-center">
                             <div class="w-8 h-8 rounded-full bg-[#E6F4EF] border-2 border-[#00875A] flex items-center justify-center shadow-sm">
                                 <div class="w-2.5 h-2.5 rounded-full bg-[#00875A]"></div>
@@ -191,7 +183,6 @@
                             <span id="dasher-map-origin-label" class="text-[10px] font-bold text-[#00875A] uppercase mt-1 tracking-wide">You</span>
                         </div>
 
-                        <!-- Animated SVG Route Line + Floating Distance Pop Pill -->
                         <div class="flex-1 mx-2 flex flex-col items-center relative">
                             <div id="dasher-map-distance-pop" class="map-pin-pop inline-flex items-center gap-1.5 bg-white text-[#191919] px-3 py-1 rounded-full shadow-md border border-[#E7E7E7] text-xs font-extrabold mb-1">
                                 <svg class="w-3.5 h-3.5 text-[#FF3008] flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -205,7 +196,6 @@
                             </svg>
                         </div>
 
-                        <!-- Destination Map Pin Pop -->
                         <div class="flex flex-col items-center">
                             <div id="dasher-dest-pin" class="map-pin-pop relative w-9 h-9 rounded-full bg-[#FFE3DD] border-2 border-[#FF3008] flex items-center justify-center shadow-sm">
                                 <span class="absolute inset-0 rounded-full bg-[#FF3008]/30 animate-ping"></span>
@@ -218,7 +208,6 @@
                     </div>
                 </div>
 
-                <!-- Payout Hero -->
                 <div class="bg-[#FAFAFA] rounded-2xl p-4 mb-3.5 text-center border border-[#E7E7E7] relative overflow-hidden">
                     <div id="dasher-offer-tier" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 bg-[#FEF3C7] text-[#92400E]">
                         ⚡ HIGH DEMAND
@@ -227,7 +216,6 @@
                         <span id="dasher-offer-amount" class="text-4xl font-black tracking-tight text-[#191919] tabular-nums">$0.00</span>
                     </div>
                     <p class="text-[11px] font-semibold text-[#606060] mt-0.5">Guaranteed payout (incl. transport + 100% tips)</p>
-                    <!-- Prominent Bonus Boxes -->
                     <div class="flex items-center justify-center gap-2 flex-wrap mt-2.5">
                         <span id="dasher-offer-transport" class="hidden inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">
                             🚗 +$0.00 TRANSPORT BONUS
@@ -239,7 +227,6 @@
                     <p id="dasher-offer-breakdown" class="text-xs text-[#606060] font-medium mt-2.5"></p>
                 </div>
 
-                <!-- Job Summary List -->
                 <div class="space-y-1.5 mb-4 text-sm text-[#404040] bg-white p-3.5 rounded-2xl border border-[#E7E7E7]">
                     <p id="dasher-offer-vehicle" class="text-base font-extrabold text-[#191919] leading-tight pb-1 border-b border-[#F2F2F2]"></p>
                     <p class="flex justify-between gap-2"><span class="text-[#767676]">Service</span><span id="dasher-offer-service" class="font-semibold text-[#191919] text-right"></span></p>
@@ -249,7 +236,6 @@
                     <p class="flex justify-between gap-2"><span class="text-[#767676]">When</span><span id="dasher-offer-when" class="font-semibold text-[#191919] text-right"></span></p>
                 </div>
 
-                <!-- Pill Action Buttons -->
                 <div class="flex gap-3">
                     <button type="button" id="dasher-offer-pass-btn" class="w-1/3 bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold text-sm py-3.5 rounded-full transition">Decline</button>
                     <button type="button" id="dasher-offer-accept-btn" class="w-2/3 dd-btn-red font-extrabold text-base py-3.5 rounded-full shadow-lg shadow-[#FF3008]/30">Accept Job</button>
@@ -276,7 +262,7 @@
         </div>
     </div>
 
-    <!-- Sticky App Top Bar (Visible when logged in) -->
+    <!-- Sticky App Top Bar -->
     <header id="dasher-header" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E7E7E7] shadow-xs">
         <div class="max-w-xl mx-auto px-4 pt-3 pb-2.5">
             <div class="flex items-center justify-between gap-2 mb-3">
@@ -299,7 +285,6 @@
                 </div>
             </div>
 
-            <!-- Segmented Pill Navigation -->
             <div id="top-nav" class="bg-[#EFEFEF] p-1 rounded-full grid grid-cols-2 gap-1">
                 <button type="button" id="nav-jobs" class="nav-btn bg-[#FF3008] text-white py-2.5 px-4 rounded-full font-extrabold text-sm transition shadow-sm">My Jobs</button>
                 <button type="button" id="nav-schedule" class="nav-btn text-[#606060] hover:text-[#191919] py-2.5 px-4 rounded-full font-extrabold text-sm transition">My Availability</button>
@@ -329,7 +314,6 @@
 
         <!-- Jobs Section -->
         <div id="jobs-section" class="hidden">
-            <!-- Live Location Status Banner -->
             <div id="location-status-banner" class="hidden mb-4 rounded-2xl px-4 py-3 text-xs font-semibold flex items-center justify-between gap-2.5 flex-wrap border">
                 <div class="flex items-center gap-2 min-w-0">
                     <span id="location-status-icon">📍</span>
@@ -341,9 +325,7 @@
             </div>
 
             <p id="no-jobs-message" class="hidden dd-card rounded-2xl p-8 text-center font-semibold">No jobs available at the moment.</p>
-            <div id="jobs-list" class="space-y-4">
-                <!-- Job Cards will be injected here -->
-            </div>
+            <div id="jobs-list" class="space-y-4"></div>
         </div>
 
         <!-- Availability Section -->
@@ -360,7 +342,6 @@
                 <p class="text-center text-[#606060] font-medium py-8">Loading schedule...</p>
             </div>
 
-            <!-- Sticky Save Button Container -->
             <div class="sticky bottom-3 z-40 safe-bottom-bar">
                 <button type="button" id="save-availability-btn" class="w-full dd-btn-red font-extrabold tracking-wide py-4 px-5 rounded-full shadow-xl shadow-[#FF3008]/30 text-base border-2 border-white">
                     Save Availability
@@ -374,51 +355,47 @@
         const QUOTE_PHOTO_HOST = 'https://quote.michieauto.com';
         const API_URL_SMS = 'https://client-notifications.onrender.com/send-sms';
         const NEW_JOB_SOUND_URL = 'https://jobs.michieauto.com/newjob.mp3';
-        
+
         const AVAILABLE_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
         const OFFER_INTERVAL_MS = 15000;
         const JOB_POLL_INTERVAL_MS = 15000;
-        const TRANSPORTATION_RATE_PER_MILE = 1.50;
 
         const dasherHeader = document.getElementById('dasher-header');
         const loginSection = document.getElementById('login-section');
         const jobsSection = document.getElementById('jobs-section');
         const availSection = document.getElementById('availability-section');
-        
+
         const usernameInput = document.getElementById('username');
         const passwordInput = document.getElementById('password');
         const loginButton = document.getElementById('login-button');
         const loginMessage = document.getElementById('login-message');
         const logoutButton = document.getElementById('logout-button');
-        
+
         const navJobs = document.getElementById('nav-jobs');
         const navSchedule = document.getElementById('nav-schedule');
         const soundToggleBtn = document.getElementById('sound-toggle-btn');
         const soundToggleIcon = document.getElementById('sound-toggle-icon');
         const soundToggleLabel = document.getElementById('sound-toggle-label');
-        
+
         const jobsList = document.getElementById('jobs-list');
         const noJobsMessage = document.getElementById('no-jobs-message');
 
         let authToken = localStorage.getItem('authToken');
         let activeTab = 'jobs';
         let currentMessageBox = null;
-        let pendingAcceptJobId = null; 
-        let pendingAcceptRate = null;
-        let pendingAcceptBaseRate = null;
-        let pendingAcceptTransportRate = null;
+        let pendingAcceptJobId = null;
+        let pendingQuoteToken = null;
         let isAvailabilityDirty = false;
         let contactUnlockTimeout = null;
         let jobPollInterval = null;
         let lastJobsSignature = '';
+        let lastRenderAt = 0;
 
-        // --- LIVE GEOLOCATION STATE & ROUTE CACHE ---
-        let liveLocation = null; // { lat, lng, updatedAt }
-        let locationStatus = 'prompt'; // 'prompt' | 'requesting' | 'granted' | 'denied' | 'unavailable'
+        // --- LIVE GEOLOCATION STATE ---
+        let liveLocation = null;
+        let locationStatus = 'prompt';
         let locationWatchId = null;
         let permissionWatcherAttached = false;
-        const geocodeCache = {};
-        const liveRouteCache = {};
 
         function haversineMiles(lat1, lng1, lat2, lng2) {
             const toRad = (deg) => (deg * Math.PI) / 180;
@@ -430,16 +407,6 @@
                 Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
                 Math.sin(dLng / 2) * Math.sin(dLng / 2);
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        }
-
-        function formatDurationFromSeconds(seconds) {
-            if (!seconds || seconds <= 0) return '';
-            const totalMins = Math.max(1, Math.round(seconds / 60));
-            const hrs = Math.floor(totalMins / 60);
-            const mins = totalMins % 60;
-            if (hrs > 0 && mins > 0) return `${hrs} hr ${mins} min`;
-            if (hrs > 0) return `${hrs} hr`;
-            return `${mins} min`;
         }
 
         function getBrowserEnableLocationInstructions(errorMsg = '') {
@@ -574,7 +541,7 @@
                     locationStatus = 'granted';
                     updateLocationStatusUI();
                     if (distMoved >= 0.25 && authToken && !jobsSection.classList.contains('hidden')) {
-                        recalculateLiveRoutesForVisibleJobs();
+                        fetchJobs(true);
                     }
                 },
                 () => {},
@@ -595,7 +562,7 @@
             startLocationWatch();
 
             if (authToken && !jobsSection.classList.contains('hidden') && (movedMiles >= 0.25 || isManualRetry)) {
-                fetchJobs();
+                fetchJobs(true);
             }
         }
 
@@ -604,7 +571,6 @@
             const errMsg = (error && error.message) || '';
 
             if (code === 1) {
-                // PERMISSION_DENIED
                 locationStatus = 'denied';
                 liveLocation = null;
                 updateLocationStatusUI();
@@ -612,7 +578,6 @@
                     showLocationPromptModal(true, errMsg);
                 }
             } else {
-                // POSITION_UNAVAILABLE (2) or TIMEOUT (3)
                 locationStatus = 'unavailable';
                 updateLocationStatusUI();
                 if (isManualRetry) {
@@ -632,7 +597,6 @@
                 (pos) => onGeoSuccess(pos, isManualRetry),
                 (err) => {
                     if (err && (err.code === 2 || err.code === 3)) {
-                        // Retry with coarse / network location (faster indoors)
                         navigator.geolocation.getCurrentPosition(
                             (pos2) => onGeoSuccess(pos2, isManualRetry),
                             (err2) => onGeoError(err2, isManualRetry),
@@ -694,7 +658,6 @@
 
             const permState = await queryGeoPermissionState();
 
-            // On automatic page load, only auto-fetch if granted or prompt; don't force error popup on load
             if (!isManualRetry && permState === 'denied') {
                 locationStatus = 'denied';
                 liveLocation = null;
@@ -707,8 +670,6 @@
                 if (modalOpen) {
                     setLocationModalLoading(true);
                 }
-                // Even if permState === 'denied', still attempt getCurrentPosition on manual click in case browser allows re-check,
-                // and if it returns code 1, onGeoError keeps the modal open with step-by-step instructions.
                 locationStatus = 'requesting';
                 updateLocationStatusUI();
                 fetchGeoPositionWithFallback(true);
@@ -732,147 +693,6 @@
             e.preventDefault();
             requestUserLocation(true);
         });
-
-        async function geocodeJobDestination(job) {
-            if (job.destination_lat && job.destination_lng) {
-                return { lat: parseFloat(job.destination_lat), lng: parseFloat(job.destination_lng) };
-            }
-            const addr = String(job.customer_address || '').trim();
-            const zip5 = normalizeZip(job.zip_code);
-            const cacheKey = (addr && addr !== 'N/A') ? `addr:${addr.toLowerCase()}` : (zip5 ? `zip:${zip5}` : '');
-            if (!cacheKey) return null;
-            if (geocodeCache[cacheKey]) return geocodeCache[cacheKey];
-
-            if (addr && addr !== 'N/A') {
-                try {
-                    const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(addr)}&limit=1`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        const feat = data && Array.isArray(data.features) && data.features[0];
-                        if (feat && feat.geometry && Array.isArray(feat.geometry.coordinates)) {
-                            const coords = { lng: feat.geometry.coordinates[0], lat: feat.geometry.coordinates[1] };
-                            geocodeCache[cacheKey] = coords;
-                            return coords;
-                        }
-                    }
-                } catch (e) {}
-            }
-
-            if (zip5) {
-                try {
-                    const res = await fetch(`https://api.zippopotam.us/us/${zip5}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        const place = data && Array.isArray(data.places) && data.places[0];
-                        if (place && place.latitude && place.longitude) {
-                            const coords = { lat: parseFloat(place.latitude), lng: parseFloat(place.longitude) };
-                            geocodeCache[cacheKey] = coords;
-                            return coords;
-                        }
-                    }
-                } catch (e) {}
-            }
-
-            return null;
-        }
-
-        async function resolveLiveDrivingRouteForJob(job) {
-            if (!liveLocation) return null;
-            if (job.location_source === 'live_location' && job.distance_miles !== null && job.distance_miles !== undefined) {
-                return {
-                    distance_miles: parseFloat(job.distance_miles),
-                    driving_time: job.driving_time || ''
-                };
-            }
-
-            const dest = await geocodeJobDestination(job);
-            if (!dest) return null;
-
-            const routeKey = `${liveLocation.lat.toFixed(3)},${liveLocation.lng.toFixed(3)}->${dest.lat.toFixed(4)},${dest.lng.toFixed(4)}`;
-            if (liveRouteCache[routeKey]) return liveRouteCache[routeKey];
-
-            try {
-                const url = `https://router.project-osrm.org/route/v1/driving/${liveLocation.lng},${liveLocation.lat};${dest.lng},${dest.lat}?overview=false`;
-                const res = await fetch(url);
-                if (res.ok) {
-                    const data = await res.json();
-                    const route = data && Array.isArray(data.routes) && data.routes[0];
-                    if (route && typeof route.distance === 'number') {
-                        const result = {
-                            distance_miles: Math.round((route.distance / 1609.344) * 10) / 10,
-                            driving_time: formatDurationFromSeconds(route.duration)
-                        };
-                        liveRouteCache[routeKey] = result;
-                        return result;
-                    }
-                }
-            } catch (e) {}
-
-            const straightMiles = haversineMiles(liveLocation.lat, liveLocation.lng, dest.lat, dest.lng);
-            const approxDrivingMiles = Math.round(straightMiles * 1.25 * 10) / 10;
-            const approxMins = Math.max(1, Math.round((approxDrivingMiles / 38) * 60));
-            const fallback = {
-                distance_miles: approxDrivingMiles,
-                driving_time: formatDurationFromSeconds(approxMins * 60)
-            };
-            liveRouteCache[routeKey] = fallback;
-            return fallback;
-        }
-
-        async function recalculateLiveRoutesForVisibleJobs() {
-            if (!liveLocation || currentPendingJobs.length === 0) return;
-
-            await Promise.all(currentPendingJobs.map(async (job) => {
-                const route = await resolveLiveDrivingRouteForJob(job);
-                if (!route) return;
-
-                job._liveDistanceMiles = route.distance_miles;
-                job._liveDrivingTime = route.driving_time;
-
-                const distEl = document.getElementById(`job-distance-text-${job.id}`);
-                if (distEl) {
-                    distEl.textContent = `${route.distance_miles} miles (live GPS)`;
-                    distEl.parentElement.classList.remove('hidden');
-                }
-                const driveEl = document.getElementById(`job-drivetime-text-${job.id}`);
-                if (driveEl && route.driving_time) {
-                    driveEl.textContent = route.driving_time;
-                    driveEl.parentElement.classList.remove('hidden');
-                }
-                const mapDistEl = document.getElementById(`job-map-route-${job.id}`);
-                if (mapDistEl) {
-                    mapDistEl.textContent = [
-                        `${route.distance_miles} mi`,
-                        route.driving_time || ''
-                    ].filter(Boolean).join(' • ');
-                }
-
-                // Update internal transportationMax from live driving distance if backend didn't already use live_location
-                const state = dynamicOffers[job.id];
-                if (state && job.location_source !== 'live_location') {
-                    const structMaxTransport = parseFloat(job.max_transportation_bonus);
-                    const structSuggested = parseFloat(job.suggested_pay_max);
-                    let cap = state.transportCap;
-                    if (!isNaN(structMaxTransport) && structMaxTransport > 0) {
-                        cap = structMaxTransport;
-                    } else if (!isNaN(structSuggested) && structSuggested > state.baseMax) {
-                        cap = Math.round((structSuggested - state.baseMax) * 100) / 100;
-                    } else if (!cap || cap <= 0) {
-                        cap = Math.round((state.baseMax * 0.30 / 0.70) * 100) / 100;
-                    }
-                    const newTransportMax = Math.min(cap, Math.round(route.distance_miles * TRANSPORTATION_RATE_PER_MILE * 100) / 100);
-                    if (Math.abs(newTransportMax - state.transportMax) >= 0.5) {
-                        state.transportMax = newTransportMax;
-                        const rolled = rollDynamicOffer(state.baseMax, state.transportMax);
-                        state.offeredBase = rolled.offeredBase;
-                        state.offeredTransport = rolled.offeredTransport;
-                        state.currentOffer = rolled.amount;
-                        state.pct = rolled.pct;
-                        updateCardOfferUI(job.id, true);
-                    }
-                }
-            }));
-        }
 
         // --- ZIP-TO-CITY LOOKUP & CACHE ---
         const ZIP_CITY_CACHE_KEY = 'zipCityCache_v1';
@@ -1190,7 +1010,7 @@
         });
         updateSoundButtonUI();
 
-        // --- BACKGROUND JOB POLLING (WITH LIVE LOCATION QUERY PARAMS) ---
+        // --- BACKGROUND JOB POLLING ---
         function buildJobsUrl() {
             const url = new URL(`${API_BASE_URL}/jobs`);
             if (liveLocation) {
@@ -1204,7 +1024,7 @@
             if (!Array.isArray(jobs)) return '';
             return jobs
                 .filter(j => j && (j.status === 'pending' || (j.status === 'accepted' && j.contractor_id_field === contractorEmail)))
-                .map(j => `${j.id}:${j.status}:${j.can_contact_client ? 1 : 0}:${j.pay || ''}:${j.accepted_pay_rate || ''}:${j.distance_miles || ''}`)
+                .map(j => `${j.id}:${j.status}:${j.can_contact_client ? 1 : 0}:${j.quote_fingerprint || ''}:${j.accepted_pay_rate || ''}:${j.distance_miles || ''}`)
                 .sort()
                 .join('|');
         }
@@ -1256,16 +1076,17 @@
                 const onJobsTab = !jobsSection.classList.contains('hidden');
                 const confirmHidden = document.getElementById('accept-confirm-modal').classList.contains('hidden');
                 const dasherHidden = document.getElementById('dasher-offer-modal').classList.contains('hidden');
+                const quotesNeedRefresh = (Date.now() - lastRenderAt) > 2 * 60 * 60 * 1000;
 
-                if (onJobsTab && confirmHidden && dasherHidden && newSig !== lastJobsSignature) {
+                if (onJobsTab && confirmHidden && dasherHidden && (newSig !== lastJobsSignature || quotesNeedRefresh)) {
                     renderJobs(data);
                 }
             } catch (e) {}
         }
 
-        // --- VERSION 33 DYNAMIC PAY STATE & TIMERS ---
+        // --- SERVER-PROVIDED QUOTE DISPLAY ENGINE ---
         let currentPendingJobs = [];
-        let dynamicOffers = {};
+        let quoteStreams = {};
         let bounceInterval = null;
         let randomOfferTimeout = null;
         let dasherPopupCountdownInterval = null;
@@ -1284,11 +1105,9 @@
             }
         }
 
-        function extractFirstNumber(str) {
-            if (str === null || str === undefined) return 0;
-            const cleaned = String(str).replace(/,/g, '').replace(/\$/g, '');
-            const match = cleaned.match(/[-+]?\d*\.\d+|\d+/);
-            return match ? parseFloat(match[0]) : 0;
+        function formatTipLabel(rawTips) {
+            const cleaned = String(rawTips || 'TIPS').trim().replace(/^\+\s*/, '');
+            return cleaned || 'TIPS';
         }
 
         function extractCity(job) {
@@ -1335,127 +1154,28 @@
             return '';
         }
 
-        function parsePayComponents(job) {
-            const rawPay = String(job.pay || '').trim();
-            const expenseNum = parseFloat(job.contractor_expense);
-
-            let baseMax = 0;
-            let transportMax = 0;
-            let tipSuffix = '+ TIPS';
-
-            const structBase = parseFloat(
-                job.base_pay_70_pct !== undefined ? job.base_pay_70_pct :
-                (job.base_pay_60_pct !== undefined ? job.base_pay_60_pct :
-                (job.base_pay !== undefined ? job.base_pay : NaN))
-            );
-            const structTransport = parseFloat(
-                job.transportation_bump_amount !== undefined ? job.transportation_bump_amount :
-                (job.transportation_fee !== undefined ? job.transportation_fee :
-                (job.transportation_pay !== undefined ? job.transportation_pay : NaN))
-            );
-
-            if (!isNaN(structBase) && structBase > 0) {
-                baseMax = structBase;
-                transportMax = (!isNaN(structTransport) && structTransport > 0) ? structTransport : 0;
-            }
-
-            if (job.tips && String(job.tips).trim() !== '' && String(job.tips).trim().toUpperCase() !== 'N/A') {
-                const cleanTip = String(job.tips).trim().replace(/^\+\s*/, '');
-                tipSuffix = `+ ${cleanTip}`;
-            }
-
-            if (rawPay && rawPay !== 'N/A' && rawPay !== '0' && rawPay !== '0.00') {
-                const parts = rawPay.split('+').map(p => p.trim()).filter(Boolean);
-
-                if (parts.length >= 3) {
-                    if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
-                    if (transportMax <= 0) transportMax = extractFirstNumber(parts[1]);
-                    const tipText = parts.slice(2).join(' + ').trim();
-                    if (!job.tips && tipText) tipSuffix = `+ ${tipText}`;
-                } else if (parts.length === 2) {
-                    const p1Lower = parts[0].toLowerCase();
-                    const p2Lower = parts[1].toLowerCase();
-
-                    if (p2Lower.includes('transport')) {
-                        if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
-                        if (transportMax <= 0) transportMax = extractFirstNumber(parts[1]);
-                    } else {
-                        if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
-                        if (!job.tips && parts[1]) tipSuffix = `+ ${parts[1]}`;
-                    }
-                    if (p1Lower.includes('transport') && transportMax <= 0) {
-                        transportMax = extractFirstNumber(parts[0]);
-                    }
-                } else if (parts.length === 1) {
-                    if (baseMax <= 0) baseMax = extractFirstNumber(parts[0]);
-                }
-            }
-
-            if (baseMax <= 0) {
-                baseMax = (!isNaN(expenseNum) && expenseNum > 0) ? expenseNum : 120.0;
-            }
-
-            const structMaxTransport = parseFloat(job.max_transportation_bonus);
-            const transportCap = (!isNaN(structMaxTransport) && structMaxTransport > 0)
-                ? Math.round(structMaxTransport * 100) / 100
-                : Math.round(transportMax * 100) / 100;
-
-            return {
-                baseMax: Math.round(baseMax * 100) / 100,
-                transportMax: Math.round(transportMax * 100) / 100,
-                transportCap,
-                tipSuffix
-            };
-        }
-
-        function roundComponentOffer(maxAmount, minRatio) {
-            if (!maxAmount || maxAmount <= 0) return 0;
-            const pct = minRatio + Math.random() * (1.0 - minRatio);
-            const raw = maxAmount * pct;
-            let rounded = Math.round(raw * 2) / 2;
-            const minVal = Math.round(maxAmount * minRatio * 100) / 100;
-            const maxVal = Math.round(maxAmount * 100) / 100;
-            if (rounded < minVal) rounded = minVal;
-            if (rounded > maxVal) rounded = maxVal;
-            return parseFloat(rounded.toFixed(2));
-        }
-
-        function rollDynamicOffer(baseMax, transportMax) {
-            const offeredBase = roundComponentOffer(baseMax, 0.70);
-            const offeredTransport = roundComponentOffer(transportMax, 0.50);
-            const totalOffer = parseFloat((offeredBase + offeredTransport).toFixed(2));
-            const maxPossible = baseMax + transportMax;
-            const pct = maxPossible > 0 ? Math.round((totalOffer / maxPossible) * 100) : 100;
-
-            return {
-                offeredBase,
-                offeredTransport,
-                amount: totalOffer,
-                pct
-            };
-        }
-
-        function getTierBadge(pct) {
-            if (pct >= 90) {
+        function getTierBadge(tierCode) {
+            if (tierCode === 'peak') {
                 return { text: '🔥 PEAK PAY BOOST', classes: 'bg-[#FF3008] text-white' };
-            } else if (pct >= 78) {
+            }
+            if (tierCode === 'high') {
                 return { text: '⚡ HIGH DEMAND', classes: 'bg-[#FEF3C7] text-[#92400E]' };
             }
             return { text: 'STANDARD OFFER', classes: 'bg-[#EFEFEF] text-[#404040]' };
         }
 
-        function formatOfferBreakdown(offeredBase, offeredTransport, tipSuffix) {
-            const cleanTip = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
-            if (offeredTransport > 0) {
-                return `Base: $${offeredBase.toFixed(2)} + Transport: $${offeredTransport.toFixed(2)} + ${cleanTip}`;
+        function formatOfferBreakdown(baseAmt, transportAmt, tipLabel) {
+            if (transportAmt > 0) {
+                return `Base: $${Number(baseAmt).toFixed(2)} + Transport: $${Number(transportAmt).toFixed(2)} + ${tipLabel}`;
             }
-            return `Base: $${offeredBase.toFixed(2)} + ${cleanTip} (100% Yours)`;
+            return `Base: $${Number(baseAmt).toFixed(2)} + ${tipLabel} (100% Yours)`;
         }
 
         function updateCardOfferUI(jobId, animate = true) {
-            const state = dynamicOffers[jobId];
-            if (!state) return;
+            const stream = quoteStreams[jobId];
+            if (!stream || !stream.quotes.length) return;
 
+            const q = stream.quotes[stream.idx % stream.quotes.length];
             const amountEl = document.getElementById(`dyn-amount-${jobId}`);
             const transportBoxEl = document.getElementById(`dyn-transport-${jobId}`);
             const breakdownEl = document.getElementById(`dyn-breakdown-${jobId}`);
@@ -1464,7 +1184,7 @@
             const barEl = document.getElementById(`dyn-bar-${jobId}`);
 
             if (amountEl) {
-                amountEl.textContent = `$${state.currentOffer.toFixed(2)}`;
+                amountEl.textContent = `$${Number(q.t).toFixed(2)}`;
                 if (animate) {
                     amountEl.classList.remove('pay-pop-animate');
                     void amountEl.offsetWidth;
@@ -1472,8 +1192,8 @@
                 }
             }
             if (transportBoxEl) {
-                if (state.offeredTransport > 0) {
-                    transportBoxEl.textContent = `🚗 +$${state.offeredTransport.toFixed(2)} TRANSPORT`;
+                if (Number(q.tr) > 0) {
+                    transportBoxEl.textContent = `🚗 +$${Number(q.tr).toFixed(2)} TRANSPORT`;
                     transportBoxEl.classList.remove('hidden');
                     if (animate) {
                         transportBoxEl.classList.remove('pay-pop-animate');
@@ -1485,26 +1205,23 @@
                 }
             }
             if (breakdownEl) {
-                breakdownEl.textContent = formatOfferBreakdown(state.offeredBase, state.offeredTransport, state.tipSuffix);
+                breakdownEl.textContent = formatOfferBreakdown(q.b, q.tr, stream.tipLabel);
             }
             if (tierEl) {
-                const badge = getTierBadge(state.pct);
+                const badge = getTierBadge(q.tier);
                 tierEl.textContent = badge.text;
                 tierEl.className = `text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${badge.classes}`;
             }
             if (acceptBtn) {
-                const displayFull = `${state.currentOffer.toFixed(2)} ${state.tipSuffix}`;
-                acceptBtn.dataset.price = `$${displayFull}`;
-                acceptBtn.dataset.offeredRate = state.currentOffer.toFixed(2);
-                acceptBtn.dataset.offeredBase = state.offeredBase.toFixed(2);
-                acceptBtn.dataset.offeredTransport = state.offeredTransport.toFixed(2);
+                acceptBtn.dataset.price = `$${Number(q.t).toFixed(2)} + ${stream.tipLabel}`;
+                acceptBtn.dataset.quoteSig = q.sig || '';
             }
             if (barEl && animate) {
                 barEl.style.transition = 'none';
                 barEl.style.width = '100%';
                 void barEl.offsetWidth;
                 requestAnimationFrame(() => {
-                    barEl.style.transition = `width ${state.cycleMs}ms linear`;
+                    barEl.style.transition = `width ${stream.cycleMs}ms linear`;
                     barEl.style.width = '0%';
                 });
             }
@@ -1514,7 +1231,7 @@
             clearDynamicPayTimers();
             if (currentPendingJobs.length === 0) return;
 
-            Object.keys(dynamicOffers).forEach(jobId => {
+            Object.keys(quoteStreams).forEach(jobId => {
                 updateCardOfferUI(jobId, true);
             });
 
@@ -1524,19 +1241,16 @@
                 const now = Date.now();
                 let playedBoostThisTick = false;
 
-                Object.keys(dynamicOffers).forEach(jobId => {
-                    const st = dynamicOffers[jobId];
-                    if (now >= st.nextRefreshAt) {
-                        const rolled = rollDynamicOffer(st.baseMax, st.transportMax);
-                        st.offeredBase = rolled.offeredBase;
-                        st.offeredTransport = rolled.offeredTransport;
-                        st.currentOffer = rolled.amount;
-                        st.pct = rolled.pct;
+                Object.keys(quoteStreams).forEach(jobId => {
+                    const st = quoteStreams[jobId];
+                    if (now >= st.nextRefreshAt && st.quotes.length > 0) {
+                        st.idx = (st.idx + 1) % st.quotes.length;
                         st.cycleMs = OFFER_INTERVAL_MS;
                         st.nextRefreshAt = now + st.cycleMs;
                         updateCardOfferUI(jobId, true);
 
-                        if (!playedBoostThisTick && rolled.pct >= 90 && document.getElementById('dasher-offer-modal').classList.contains('hidden')) {
+                        const q = st.quotes[st.idx];
+                        if (!playedBoostThisTick && q.tier === 'peak' && document.getElementById('dasher-offer-modal').classList.contains('hidden')) {
                             playPayBoostSound();
                             playedBoostThisTick = true;
                         }
@@ -1567,14 +1281,13 @@
         }
 
         function openDasherOfferPopup(job) {
-            const parsed = parsePayComponents(job);
-            const state = dynamicOffers[job.id];
-            const effectiveBaseMax = state ? state.baseMax : parsed.baseMax;
-            const effectiveTransportMax = state ? state.transportMax : parsed.transportMax;
-            const tipSuffix = parsed.tipSuffix;
+            const st = quoteStreams[job.id];
+            const quotes = (st && st.quotes.length) ? st.quotes : (Array.isArray(job.market_quotes) ? job.market_quotes : []);
+            if (!quotes.length) return;
 
-            const rolled = rollDynamicOffer(effectiveBaseMax, effectiveTransportMax);
-            const badge = getTierBadge(rolled.pct);
+            const q = quotes[Math.floor(Math.random() * quotes.length)];
+            const tipLabel = formatTipLabel(job.tips);
+            const badge = getTierBadge(q.tier);
             const cityName = extractCity(job);
             const zip5 = normalizeZip(job.zip_code);
 
@@ -1586,50 +1299,40 @@
             currentPopupOffer = {
                 jobId: job.id,
                 pkg: job.service_level || 'Detail Service',
-                offeredRate: rolled.amount,
-                offeredBase: rolled.offeredBase,
-                offeredTransport: rolled.offeredTransport,
-                displayPrice: `$${rolled.amount.toFixed(2)} ${tipSuffix}`
+                displayPrice: `$${Number(q.t).toFixed(2)} + ${tipLabel}`,
+                quoteSig: q.sig || ''
             };
 
             const tierEl = document.getElementById('dasher-offer-tier');
             tierEl.textContent = badge.text;
             tierEl.className = `inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 ${badge.classes}`;
 
-            document.getElementById('dasher-offer-amount').textContent = `$${rolled.amount.toFixed(2)}`;
+            document.getElementById('dasher-offer-amount').textContent = `$${Number(q.t).toFixed(2)}`;
 
             const transportBonusEl = document.getElementById('dasher-offer-transport');
-            if (rolled.offeredTransport > 0) {
-                transportBonusEl.textContent = `🚗 +$${rolled.offeredTransport.toFixed(2)} TRANSPORT BONUS`;
+            if (Number(q.tr) > 0) {
+                transportBonusEl.textContent = `🚗 +$${Number(q.tr).toFixed(2)} TRANSPORT BONUS`;
                 transportBonusEl.classList.remove('hidden');
             } else {
                 transportBonusEl.classList.add('hidden');
             }
 
-            const cleanTipDisplay = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
-            document.getElementById('dasher-offer-tip').textContent = `💵 + ${cleanTipDisplay}`;
-            document.getElementById('dasher-offer-breakdown').textContent = formatOfferBreakdown(
-                rolled.offeredBase,
-                rolled.offeredTransport,
-                tipSuffix
-            );
+            document.getElementById('dasher-offer-tip').textContent = `💵 + ${tipLabel}`;
+            document.getElementById('dasher-offer-breakdown').textContent = formatOfferBreakdown(q.b, q.tr, tipLabel);
 
             document.getElementById('dasher-offer-vehicle').textContent = mainTitle;
             document.getElementById('dasher-offer-service').textContent = job.service_level || 'Detailing';
             document.getElementById('dasher-offer-city').textContent = (cityName === 'N/A' && zip5) ? 'Looking up...' : cityName;
             document.getElementById('dasher-map-origin-label').textContent = liveLocation ? 'Live GPS' : 'Home';
 
-            const effectiveDist = job._liveDistanceMiles !== undefined ? job._liveDistanceMiles : job.distance_miles;
-            const effectiveDrive = job._liveDrivingTime || job.driving_time;
-
             const routeRow = document.getElementById('dasher-offer-route-row');
             const routeTextEl = document.getElementById('dasher-offer-route');
             const distParts = [];
-            if (effectiveDist !== null && effectiveDist !== undefined && effectiveDist !== '') {
-                distParts.push(`${effectiveDist} mi`);
+            if (job.distance_miles !== null && job.distance_miles !== undefined && job.distance_miles !== '') {
+                distParts.push(`${job.distance_miles} mi`);
             }
-            if (effectiveDrive && effectiveDrive !== 'N/A') {
-                distParts.push(`${effectiveDrive}`);
+            if (job.driving_time && job.driving_time !== 'N/A') {
+                distParts.push(`${job.driving_time}`);
             }
             if (distParts.length > 0) {
                 routeTextEl.textContent = distParts.join(' • ');
@@ -1717,14 +1420,7 @@
             if (!currentPopupOffer) return;
             const offer = currentPopupOffer;
             closeDasherOfferPopup();
-            showAcceptModal(
-                offer.jobId,
-                offer.pkg,
-                offer.displayPrice,
-                offer.offeredRate,
-                offer.offeredBase,
-                offer.offeredTransport
-            );
+            showAcceptModal(offer.jobId, offer.pkg, offer.displayPrice, offer.quoteSig);
         });
 
         // --- BROWSER NAVIGATION GUARD ---
@@ -1878,7 +1574,7 @@
                     buttonElement.classList.remove('opacity-50', 'cursor-not-allowed');
                 }
             } catch (error) {
-                showCustomMessage(`An error occurred while sending SMS.`, 'error');
+                showCustomMessage('An error occurred while sending SMS.', 'error');
                 buttonElement.disabled = false;
                 buttonElement.textContent = originalText;
                 buttonElement.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -1999,7 +1695,7 @@
                 if (response.ok) {
                     authToken = data.token;
                     localStorage.setItem('authToken', authToken);
-                    localStorage.setItem('contractorEmail', username); 
+                    localStorage.setItem('contractorEmail', username);
                     loginMessage.textContent = '';
                     updateUI();
                 } else {
@@ -2033,21 +1729,21 @@
             if (!authToken) return;
             const grid = document.getElementById('schedule-grid');
             grid.innerHTML = '<p class="text-center text-[#606060] font-medium py-10">Fetching schedule rules...</p>';
-            
+
             try {
                 const res = await fetch(`${API_BASE_URL}/contractor/availability`, {
                     headers: { 'Authorization': `Bearer ${authToken}` }
                 });
-                
+
                 if (res.status === 401) {
                     logoutButton.click();
                     return;
                 }
-                
+
                 const data = await res.json();
                 renderSchedule(data.availability);
                 isAvailabilityDirty = false;
-            } catch (e) { 
+            } catch (e) {
                 grid.innerHTML = '<p class="text-center text-[#FF3008] font-bold py-10">Error loading schedule. Please check your connection.</p>';
             }
         }
@@ -2055,33 +1751,33 @@
         function renderSchedule(days) {
             const grid = document.getElementById('schedule-grid');
             grid.innerHTML = '';
-            const now = new Date(); 
-            
+            const now = new Date();
+
             days.forEach(day => {
                 const dayCard = document.createElement('div');
                 const hasLockedSlots = day.locked_slots && day.locked_slots.length > 0;
-                dayCard.className = `dd-card p-4 sm:p-5 rounded-2xl transition`;
-                
+                dayCard.className = 'dd-card p-4 sm:p-5 rounded-2xl transition';
+
                 let html = `<div class="flex justify-between items-center gap-2 mb-3.5">
                     <h3 class="font-extrabold text-base text-[#191919]">${day.display_date}</h3>
                     ${hasLockedSlots ? `<span class="text-[10px] bg-[#FEF3C7] text-[#92400E] px-2.5 py-1 rounded-full font-extrabold flex items-center uppercase tracking-wider"><svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" fill-rule="evenodd"></path></svg> Locked</span>` : ''}
                 </div>
                 <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">`;
-                
+
                 AVAILABLE_SLOTS.forEach(slot => {
                     const isSelected = day.slots.includes(slot);
-                    let hour = parseInt(slot.split(':')[0]);
-                    let displayTime = hour === 12 ? '12 PM' : (hour < 12 ? hour + ' AM' : (hour - 12) + ' PM');
-                    
+                    const hour = parseInt(slot.split(':')[0], 10);
+                    const displayTime = hour === 12 ? '12 PM' : (hour < 12 ? hour + ' AM' : (hour - 12) + ' PM');
+
                     const [yyyy, mm, dd] = day.date.split('-');
                     const [hh, mmm] = slot.split(':');
                     const slotTime = new Date(yyyy, mm - 1, dd, hh, mmm);
                     const hasPassed = slotTime < now;
                     const isSlotLocked = day.locked_slots && day.locked_slots.includes(slot);
-                    
+
                     let disabledStr = '';
                     let opacityClass = 'cursor-pointer active:scale-95';
-                    
+
                     if (hasPassed) {
                         disabledStr = 'disabled';
                         opacityClass = 'opacity-40 cursor-not-allowed';
@@ -2089,19 +1785,19 @@
                         disabledStr = 'disabled';
                         opacityClass = 'opacity-65 cursor-not-allowed';
                     }
-                    
+
                     const baseClass = "py-2.5 px-2 rounded-full text-xs font-extrabold border text-center transition-all select-none";
                     const activeClass = isSelected
                         ? "bg-[#00875A] text-white border-[#00875A] shadow-xs"
                         : "bg-[#FAFAFA] text-[#404040] border-[#E0E0E0] hover:border-[#BDBDBD]";
-                    
+
                     html += `
                     <label class="${baseClass} ${activeClass} ${opacityClass}">
                         <input type="checkbox" class="hidden slot-checkbox" data-date="${day.date}" value="${slot}" ${isSelected ? 'checked' : ''} ${disabledStr} onchange="toggleSlotUI(this)">
                         ${displayTime}
                     </label>`;
                 });
-                
+
                 html += `</div>`;
                 dayCard.innerHTML = html;
                 grid.appendChild(dayCard);
@@ -2126,13 +1822,13 @@
             btn.textContent = 'Saving Schedule...';
             btn.disabled = true;
             btn.classList.add('opacity-70');
-            
+
             const availability = {};
             document.querySelectorAll('.slot-checkbox').forEach(cb => {
                 if (!availability[cb.dataset.date]) availability[cb.dataset.date] = [];
                 if (cb.checked) availability[cb.dataset.date].push(cb.value);
             });
-            
+
             try {
                 const res = await fetch(`${API_BASE_URL}/contractor/availability`, {
                     method: 'POST',
@@ -2150,7 +1846,7 @@
             } catch (e) {
                 showCustomMessage('Network error occurred while saving availability.', 'error');
             }
-            
+
             btn.textContent = 'Save Availability';
             btn.disabled = false;
             btn.classList.remove('opacity-70');
@@ -2172,7 +1868,7 @@
             const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);
             if (!match) return timeStr;
             let hours = parseInt(match[1], 10);
-            let minutes = match[2];
+            const minutes = match[2];
             let suffix = match[3] ? match[3].toUpperCase() : null;
             if (!suffix) {
                 suffix = hours >= 12 ? 'PM' : 'AM';
@@ -2194,7 +1890,7 @@
                     yyyy = parts[0].padStart(4, '0'); mm = parts[1].padStart(2, '0'); dd = parts[2].padStart(2, '0');
                 }
             }
-            
+
             let hh = 9, min = 0;
             if (timeStr && timeStr !== "N/A") {
                 const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);
@@ -2223,13 +1919,15 @@
             return { start: toICalString(startDateTime), end: toICalString(endDateTime) };
         }
 
-        async function fetchJobs() {
+        async function fetchJobs(silent = false) {
             if (!authToken) return;
-            clearDynamicPayTimers();
-            clearContactUnlockTimer();
-            jobsList.innerHTML = ''; 
-            noJobsMessage.textContent = 'Searching for nearby detail offers...';
-            noJobsMessage.classList.remove('hidden');
+            if (!silent) {
+                clearDynamicPayTimers();
+                clearContactUnlockTimer();
+                jobsList.innerHTML = '';
+                noJobsMessage.textContent = 'Searching for nearby detail offers...';
+                noJobsMessage.classList.remove('hidden');
+            }
 
             try {
                 const response = await fetch(buildJobsUrl(), {
@@ -2249,11 +1947,13 @@
                 const data = await response.json();
                 if (response.ok) {
                     renderJobs(data);
-                } else {
+                } else if (!silent) {
                     noJobsMessage.textContent = data.message || 'Error fetching jobs.';
                 }
             } catch (error) {
-                noJobsMessage.textContent = 'An error occurred while fetching jobs.';
+                if (!silent) {
+                    noJobsMessage.textContent = 'An error occurred while fetching jobs.';
+                }
             }
         }
 
@@ -2262,7 +1962,7 @@
             clearContactUnlockTimer();
             jobsList.innerHTML = '';
             currentPendingJobs = [];
-            dynamicOffers = {};
+            quoteStreams = {};
             const acceptedJobs = [];
 
             let renderedJobCount = 0;
@@ -2274,6 +1974,7 @@
             }
 
             lastJobsSignature = getJobsSignature(jobs, contractorEmail);
+            lastRenderAt = Date.now();
 
             const sortedJobs = [...jobs].sort((a, b) => {
                 const statusA = a.status || '';
@@ -2287,11 +1988,11 @@
 
             sortedJobs.forEach(job => {
                 if (!job || !job.status) return;
-                
+
                 let showJob = false;
                 if (job.status === 'pending') showJob = true;
                 else if (job.status === 'accepted' && job.contractor_id_field === contractorEmail) showJob = true;
-                
+
                 if (showJob) {
                     const jobCard = document.createElement('div');
                     jobCard.className = 'dd-card rounded-3xl overflow-hidden flex flex-col';
@@ -2311,15 +2012,13 @@
                     const cityTextAttr = needsZipLookup ? `data-zip-city-text="${zip5}"` : '';
                     const mapSubAttr = needsZipLookup ? `data-zip-map-sub="${zip5}"` : '';
                     const areaMapUrl = buildAreaMapUrl(job);
-
-                    const { baseMax, transportMax, transportCap, tipSuffix } = parsePayComponents(job);
+                    const tipLabel = formatTipLabel(job.tips);
 
                     let mainTitle = [jobYear, jobMake, jobModel].filter(s => s && s !== "N/A").join(' ');
                     mainTitle = mainTitle.trim() || dealName || "Untitled Job";
 
                     let jobDescriptionHTML = '';
-                    
-                    // 1. Customer Notes Component
+
                     let jobNotesHTML = '';
                     const jobNotes = String(job.job_notes || '').trim();
                     if (jobNotes && jobNotes !== "N/A") {
@@ -2332,7 +2031,6 @@
                             </div>`;
                     }
 
-                    // 2. Private AI Work Order Component
                     let aiWorkOrderHTML = '';
                     const aiNotes = String(job.ai_notes || '').trim();
                     if (aiNotes && aiNotes !== "N/A" && aiNotes !== "undefined" && aiNotes !== "null") {
@@ -2353,7 +2051,6 @@
                         hasDriveTime ? `${job.driving_time}` : ''
                     ].filter(Boolean);
 
-                    // Light Map Strip
                     const mapPopBadgeHTML = (distanceRouteParts.length > 0 || cityStr !== 'N/A' || zip5) ? `
                         <div class="mini-map-bg rounded-2xl p-3 mb-3.5 border border-[#E2E8F0] flex items-center justify-between gap-2 text-[#191919]">
                             <div class="flex items-center gap-2.5 min-w-0">
@@ -2382,23 +2079,19 @@
                     // --- PENDING JOB VIEW ---
                     if (job.status === 'pending') {
                         currentPendingJobs.push(job);
-                        const rolled = rollDynamicOffer(baseMax, transportMax);
-                        const cycleMs = OFFER_INTERVAL_MS;
-                        dynamicOffers[job.id] = {
-                            baseMax,
-                            transportMax,
-                            transportCap,
-                            tipSuffix,
-                            offeredBase: rolled.offeredBase,
-                            offeredTransport: rolled.offeredTransport,
-                            currentOffer: rolled.amount,
-                            pct: rolled.pct,
-                            cycleMs,
-                            nextRefreshAt: Date.now() + cycleMs
+                        const quotes = Array.isArray(job.market_quotes) ? job.market_quotes : [];
+                        const firstQ = quotes[0] || { t: 0, b: 0, tr: 0, tier: 'std', sig: '' };
+
+                        quoteStreams[job.id] = {
+                            quotes,
+                            tipLabel,
+                            idx: 0,
+                            cycleMs: OFFER_INTERVAL_MS,
+                            nextRefreshAt: Date.now() + OFFER_INTERVAL_MS
                         };
-                        const badge = getTierBadge(rolled.pct);
-                        const initialDisplay = `$${rolled.amount.toFixed(2)} ${tipSuffix}`;
-                        const cleanTipDisplay = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
+
+                        const badge = getTierBadge(firstQ.tier);
+                        const initialDisplay = `$${Number(firstQ.t).toFixed(2)} + ${tipLabel}`;
 
                         jobDescriptionHTML = `
                             <div class="p-4 sm:p-5">
@@ -2409,23 +2102,21 @@
 
                                 <div class="flex items-baseline justify-between gap-3 mb-3">
                                     <h3 class="text-lg sm:text-xl font-black text-[#191919] tracking-tight leading-snug">${mainTitle}</h3>
-                                    <span id="dyn-amount-${job.id}" class="text-2xl sm:text-3xl font-black text-[#00875A] tabular-nums flex-shrink-0">$${rolled.amount.toFixed(2)}</span>
+                                    <span id="dyn-amount-${job.id}" class="text-2xl sm:text-3xl font-black text-[#00875A] tabular-nums flex-shrink-0">$${Number(firstQ.t).toFixed(2)}</span>
                                 </div>
 
                                 ${mapPopBadgeHTML}
 
-                                <!-- Bonus Pills -->
                                 <div class="flex items-center gap-2 flex-wrap mb-3">
-                                    <span id="dyn-transport-${job.id}" class="${rolled.offeredTransport > 0 ? '' : 'hidden'} inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">
-                                        🚗 +$${rolled.offeredTransport.toFixed(2)} TRANSPORT
+                                    <span id="dyn-transport-${job.id}" class="${Number(firstQ.tr) > 0 ? '' : 'hidden'} inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">
+                                        🚗 +$${Number(firstQ.tr).toFixed(2)} TRANSPORT
                                     </span>
                                     <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#00875A] bg-[#E6F4EF] px-3 py-1 rounded-full">
-                                        💵 + ${cleanTipDisplay}
+                                        💵 + ${tipLabel}
                                     </span>
                                 </div>
-                                <p id="dyn-breakdown-${job.id}" class="text-xs text-[#606060] font-medium mb-3.5">${formatOfferBreakdown(rolled.offeredBase, rolled.offeredTransport, tipSuffix)}</p>
+                                <p id="dyn-breakdown-${job.id}" class="text-xs text-[#606060] font-medium mb-3.5">${formatOfferBreakdown(firstQ.b, firstQ.tr, tipLabel)}</p>
 
-                                <!-- Clean Detail Rows -->
                                 <div class="space-y-1.5 text-sm text-[#404040] bg-[#FAFAFA] rounded-2xl p-3.5 border border-[#EFEFEF]">
                                     ${serviceLevelStr && serviceLevelStr !== "N/A" ? `<p class="flex justify-between gap-2"><span class="text-[#767676]">Service</span><span class="font-bold text-[#191919] text-right">${serviceLevelStr}</span></p>` : ''}
                                     <p class="flex justify-between gap-2"><span class="text-[#767676]">City</span><span ${cityTextAttr} class="font-bold text-[#191919] text-right">${displayCityText}</span></p>
@@ -2444,26 +2135,16 @@
                                 <div class="w-full h-1 bg-[#FFE3DD] rounded-full overflow-hidden">
                                     <div id="dyn-bar-${job.id}" class="h-full bg-[#FF3008]" style="width: 100%"></div>
                                 </div>
-                                <button type="button" data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-offered-rate="${rolled.amount.toFixed(2)}" data-offered-base="${rolled.offeredBase.toFixed(2)}" data-offered-transport="${rolled.offeredTransport.toFixed(2)}" class="accept-button w-full dd-btn-red font-extrabold py-3.5 px-5 rounded-full text-base shadow-md shadow-[#FF3008]/20">Accept Job</button>
+                                <button type="button" data-job-id="${job.id}" data-package="${job.service_level || 'Detail Service'}" data-price="${initialDisplay}" data-quote-sig="${firstQ.sig || ''}" class="accept-button w-full dd-btn-red font-extrabold py-3.5 px-5 rounded-full text-base shadow-md shadow-[#FF3008]/20">Accept Job</button>
                             </div>`;
-                            
+
                     // --- ACCEPTED JOB VIEW ---
                     } else if (job.status === 'accepted') {
                         acceptedJobs.push(job);
 
-                        const cachedRate = localStorage.getItem(`acceptedRate_${job.id}`);
-                        const cachedTransport = localStorage.getItem(`acceptedTransport_${job.id}`);
-                        const fallbackTotal = baseMax + transportMax;
-                        const resolvedRate = (job.accepted_pay_rate !== null && job.accepted_pay_rate !== undefined && parseFloat(job.accepted_pay_rate) > 0)
-                            ? parseFloat(job.accepted_pay_rate)
-                            : (cachedRate && parseFloat(cachedRate) > 0 ? parseFloat(cachedRate) : fallbackTotal);
-
-                        const resolvedTransport = (job.accepted_transportation_pay !== null && job.accepted_transportation_pay !== undefined && parseFloat(job.accepted_transportation_pay) > 0)
-                            ? parseFloat(job.accepted_transportation_pay)
-                            : (cachedTransport && parseFloat(cachedTransport) > 0 ? parseFloat(cachedTransport) : transportMax);
-
-                        const acceptedDisplay = `$${resolvedRate.toFixed(2)} ${tipSuffix}`;
-                        const cleanTipDisplay = String(tipSuffix || '+ TIPS').replace(/^\+\s*/, '');
+                        const resolvedRate = parseFloat(job.accepted_pay_rate || 0);
+                        const resolvedTransport = parseFloat(job.accepted_transportation_pay || 0);
+                        const acceptedDisplay = `$${resolvedRate.toFixed(2)} + ${tipLabel}`;
 
                         let customerDetails = '';
                         if (job.customer_name && job.customer_name !== "N/A") {
@@ -2550,7 +2231,7 @@
                                     <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-0.5">Vehicle</h4>
                                     <p class="text-xl font-black text-[#191919] tracking-tight">${mainTitle}</p>
                                 </div>
-                                
+
                                 <div class="pt-3.5 border-t border-[#F0F0F0]">
                                     <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2.5">When &amp; Where</h4>
                                     ${mapPopBadgeHTML}
@@ -2563,7 +2244,7 @@
                                     </div>
                                     ${icsUri ? `<a href="${icsUri}" download="${eventTitle}.ics" class="inline-block w-full bg-[#EFEFEF] hover:bg-[#E2E2E2] text-[#191919] font-extrabold py-2.5 px-4 rounded-full transition text-xs text-center mt-3">Add to Calendar</a>` : ''}
                                 </div>
-                                
+
                                 <div class="mt-3.5 pt-3.5 border-t border-[#F0F0F0]">
                                     <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2.5">Customer Details</h4>
                                     <div class="text-sm text-[#404040] space-y-2">
@@ -2571,29 +2252,29 @@
                                         ${maskedContactHTML}
                                     </div>
                                 </div>
-                                
+
                                 ${jobNotesHTML}
                                 ${aiWorkOrderHTML}
                                 ${beforePhotosHTML}
-                                
+
                                 <div class="mt-3.5 pt-3.5 border-t border-[#F0F0F0]">
                                     <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2">Locked Payout</h4>
                                     <div class="bg-[#FAFAFA] border border-[#E7E7E7] rounded-2xl p-4 text-center space-y-2">
                                         <div class="text-2xl font-black text-[#00875A] tabular-nums">$${resolvedRate.toFixed(2)}</div>
                                         <div class="flex items-center justify-center gap-2 flex-wrap">
                                             ${resolvedTransport > 0 ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">🚗 +$${resolvedTransport.toFixed(2)} TRANSPORT</span>` : ''}
-                                            <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#00875A] bg-[#E6F4EF] px-3 py-1 rounded-full">💵 + ${cleanTipDisplay}</span>
+                                            <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#00875A] bg-[#E6F4EF] px-3 py-1 rounded-full">💵 + ${tipLabel}</span>
                                         </div>
                                         <p class="text-[11px] font-bold text-[#606060]">Locked Rate: ${acceptedDisplay}</p>
                                     </div>
                                 </div>
-                                
+
                                 ${job.customer_phone && job.customer_phone !== "N/A" ? `
                                 <div class="mt-4">
                                     <button type="button" data-phone="${job.customer_phone}" data-sms-type="review" class="send-sms-button w-full bg-[#191919] hover:bg-[#333333] text-white font-extrabold py-3.5 px-4 rounded-full text-sm transition shadow-sm">Request Review SMS</button>
                                     <p class="text-[11px] text-[#606060] font-semibold text-center mt-1.5">5 Star Review Car Photo Earns $12</p>
                                 </div>` : ''}
-                                
+
                                 <div class="mt-3">
                                     <a href="https://inspection.michieauto.com/?job_id=${job.id}&v-year=${encodeURIComponent(jobYear)}&v-make=${encodeURIComponent(jobMake)}&v-model=${encodeURIComponent(jobModel)}&s-level=${encodeURIComponent(job.service_level || '')}" target="_blank" class="w-full dd-btn-red font-extrabold py-4 rounded-full flex items-center justify-center text-base shadow-md shadow-[#FF3008]/20">
                                         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
@@ -2602,7 +2283,7 @@
                                 </div>
                             </div>`;
                     }
-                    
+
                     jobCard.innerHTML = jobDescriptionHTML;
                     jobsList.appendChild(jobCard);
                     renderedJobCount++;
@@ -2617,13 +2298,12 @@
             document.querySelectorAll('.accept-button').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const button = e.currentTarget;
-                    const jobId = button.dataset.jobId;
-                    const pkg = button.dataset.package;
-                    const price = button.dataset.price;
-                    const offeredRate = parseFloat(button.dataset.offeredRate);
-                    const offeredBase = parseFloat(button.dataset.offeredBase);
-                    const offeredTransport = parseFloat(button.dataset.offeredTransport);
-                    showAcceptModal(jobId, pkg, price, offeredRate, offeredBase, offeredTransport);
+                    showAcceptModal(
+                        button.dataset.jobId,
+                        button.dataset.package,
+                        button.dataset.price,
+                        button.dataset.quoteSig
+                    );
                 });
             });
 
@@ -2645,17 +2325,11 @@
             syncNewJobAlert(currentPendingJobs);
             scheduleContactUnlockRefresh(acceptedJobs);
             startDynamicPayEngine();
-
-            if (liveLocation && currentPendingJobs.length > 0) {
-                recalculateLiveRoutesForVisibleJobs();
-            }
         }
 
-        function showAcceptModal(jobId, pkg, price, offeredRate, offeredBase = null, offeredTransport = null) {
+        function showAcceptModal(jobId, pkg, price, quoteSig) {
             pendingAcceptJobId = jobId;
-            pendingAcceptRate = offeredRate;
-            pendingAcceptBaseRate = offeredBase;
-            pendingAcceptTransportRate = offeredTransport;
+            pendingQuoteToken = quoteSig || null;
             document.getElementById('confirm-pkg').textContent = pkg;
             document.getElementById('confirm-price').textContent = price;
             document.getElementById('accept-confirm-modal').classList.remove('hidden');
@@ -2665,53 +2339,45 @@
             playPassSound();
             document.getElementById('accept-confirm-modal').classList.add('hidden');
             pendingAcceptJobId = null;
-            pendingAcceptRate = null;
-            pendingAcceptBaseRate = null;
-            pendingAcceptTransportRate = null;
+            pendingQuoteToken = null;
         });
 
         document.getElementById('confirm-accept-btn').addEventListener('click', () => {
             if (pendingAcceptJobId) {
                 playAcceptSound();
                 const jobId = pendingAcceptJobId;
-                const rate = pendingAcceptRate;
-                const baseRate = pendingAcceptBaseRate;
-                const transportRate = pendingAcceptTransportRate;
+                const quoteToken = pendingQuoteToken;
                 document.getElementById('accept-confirm-modal').classList.add('hidden');
                 pendingAcceptJobId = null;
-                pendingAcceptRate = null;
-                pendingAcceptBaseRate = null;
-                pendingAcceptTransportRate = null;
+                pendingQuoteToken = null;
 
                 activeUnacceptedJobIds.delete(String(jobId));
                 if (activeUnacceptedJobIds.size === 0) {
                     stopNewJobAlertSound();
                 }
 
-                handleJobAction(jobId, 'accept', rate, baseRate, transportRate);
+                handleJobAction(jobId, 'accept', quoteToken);
             }
         });
 
-        async function handleJobAction(jobId, actionType, acceptedRate = null, acceptedBaseRate = null, acceptedTransportRate = null) {
+        async function handleJobAction(jobId, actionType, quoteToken = null) {
             if (!authToken) return showCustomMessage('You must be logged in.', 'error');
-            
+
             const acceptBtns = document.querySelectorAll(`button.accept-button[data-job-id="${jobId}"]`);
-            
-            acceptBtns.forEach(b => { b.disabled = true; b.classList.add('opacity-50'); if (actionType === 'accept') b.textContent = 'Processing...'; });
+            acceptBtns.forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-50');
+                if (actionType === 'accept') b.textContent = 'Processing...';
+            });
 
             const fetchOptions = {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
             };
-            if (actionType === 'accept' && acceptedRate !== null && !isNaN(acceptedRate)) {
-                localStorage.setItem(`acceptedRate_${jobId}`, acceptedRate.toFixed(2));
-                const payload = { accepted_pay_rate: acceptedRate };
-                if (acceptedBaseRate !== null && !isNaN(acceptedBaseRate)) {
-                    payload.accepted_base_pay = acceptedBaseRate;
-                }
-                if (acceptedTransportRate !== null && !isNaN(acceptedTransportRate)) {
-                    localStorage.setItem(`acceptedTransport_${jobId}`, acceptedTransportRate.toFixed(2));
-                    payload.accepted_transportation_pay = acceptedTransportRate;
+            if (actionType === 'accept') {
+                const payload = {};
+                if (quoteToken) {
+                    payload.quote_token = quoteToken;
                 }
                 if (liveLocation) {
                     payload.contractor_lat = liveLocation.lat;
@@ -2721,9 +2387,9 @@
                 fetchOptions.body = JSON.stringify(payload);
             }
 
-            try { 
+            try {
                 const response = await fetch(`${API_BASE_URL}/jobs/${jobId}/${actionType}`, fetchOptions);
-                
+
                 if (response.status === 401) {
                     logoutButton.click();
                     showCustomMessage('Account deleted or session expired. You have been logged out.', 'error');
@@ -2733,16 +2399,18 @@
                 if (response.ok) {
                     fetchJobs();
                     if (actionType === 'accept') {
-                        setTimeout(loadAvailability, 500); 
+                        setTimeout(loadAvailability, 500);
                     }
-                }
-                else {
+                } else {
                     const data = await response.json();
                     showCustomMessage(data.message || 'Failed action.', 'error');
                     acceptBtns.forEach(b => { b.disabled = false; b.classList.remove('opacity-50'); b.textContent = 'Accept Job'; });
                     if (currentPendingJobs.some(j => String(j.id) === String(jobId))) {
                         activeUnacceptedJobIds.add(String(jobId));
                         startNewJobAlertSound();
+                    }
+                    if (response.status === 400) {
+                        fetchJobs(true);
                     }
                 }
             } catch (error) {
