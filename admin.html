@@ -282,7 +282,7 @@
                                 <option v-for="c in contractors" :key="c.email" :value="c.email">{{ c.first_name }} {{ c.last_name }}</option>
                             </select>
                             
-                            <div v-if="activeLead.contractor_id_field" class="mt-2 pt-2 border-t border-gray-200">
+                            <div v-if="activeLead.contractor_id_field" class="mt-2 pt-2 border-t border-gray-200 space-y-2">
                                 <button type="button" @click="triggerManualCall(activeLead.id)"
                                         :disabled="activeLead._isCalling"
                                         class="w-full text-xs font-bold py-3 rounded-lg border transition shadow-sm flex items-center justify-center gap-2"
@@ -294,6 +294,25 @@
                                     
                                     {{ activeLead._callSuccess ? 'Reminder Sent!' : (activeLead._isCalling ? 'Triggering Call...' : 'Call contractor to remind them') }}
                                 </button>
+
+                                <button type="button" @click="sendCallDetailerSms(activeLead.id)"
+                                        :disabled="activeLead._isSendingCallSms"
+                                        class="w-full text-xs font-bold py-3 rounded-lg border transition shadow-sm flex items-center justify-center gap-2"
+                                        :class="activeLead._callSmsSuccess ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100' : 'bg-white text-emerald-700 hover:bg-emerald-50 border-emerald-200'">
+                                    
+                                    <span v-if="!activeLead._callSmsSuccess && !activeLead._isSendingCallSms">📲</span>
+                                    <span v-if="activeLead._callSmsSuccess">✅</span>
+                                    <span v-if="activeLead._isSendingCallSms">⏳</span>
+                                    
+                                    {{ activeLead._callSmsSuccess ? 'Call Link Sent to Client!' : (activeLead._isSendingCallSms ? 'Sending Call Link...' : 'Send "Call Your Detailer" Text') }}
+                                </button>
+
+                                <div v-if="activeLead.client_call_token" class="text-[11px] text-gray-500 flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-gray-200">
+                                    <span class="truncate font-mono">michieauto.com/call?id={{ activeLead.client_call_token }}</span>
+                                    <button type="button" @click="copyCallLink(activeLead.client_call_token)" class="text-blue-600 font-bold hover:underline shrink-0">
+                                        {{ activeLead._copiedCallLink ? 'Copied!' : 'Copy' }}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -379,6 +398,7 @@
                         <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Select Text Type to Send</label>
                         <select v-model="smsForm.type" class="custom-input !py-2.5 font-bold text-gray-800 bg-white border-sky-200">
                             <option value="">-- Select Message Type --</option>
+                            <option value="call_detailer">Call Your Detailer Link 📞</option>
                             <option value="ai_quote">AI Instant Quote Link ✨</option>
                             <option value="interior">Interior Detail Link</option>
                             <option value="full">Full Detail Link</option>
@@ -787,6 +807,14 @@
                 statusError: false
             });
 
+            const getAssignedContractorFirstName = () => {
+                const email = activeLead.value?.contractor_id_field;
+                if (!email) return 'your detailer';
+                const c = contractors.value.find(u => u.email === email);
+                if (c && c.first_name) return c.first_name.trim();
+                return 'your detailer';
+            };
+
             const buildSmsMessage = () => {
                 const name = (smsForm.value.firstName || '').trim() || '[NAME]';
                 const vehicleRaw = (smsForm.value.vehicleInfo || '').trim();
@@ -796,6 +824,15 @@
                 const type = smsForm.value.type;
 
                 if (!type) return '';
+
+                if (type === 'call_detailer') {
+                    const cFname = getAssignedContractorFirstName();
+                    const token = activeLead.value?.client_call_token;
+                    const callLink = token
+                        ? `https://michieauto.com/call?id=${token}`
+                        : '[GENERATING CALL LINK...]';
+                    return `Michie Auto Detailing: Hi ${name}, need to reach your detailer ${cFname}? Tap here to place a call (active 2 hrs before your appointment until 24 hrs after): ${callLink}`;
+                }
 
                 if (type === 'ai_quote') {
                     return `Hi ${name}! It's Michie Auto Detail. Here's a link to get your AI Instant detail quote for your ${vehicleMakeModel}. https://quote.michieauto.com/ Once you're done we can go over the results. Questions? Call (405) 295-5189`;
@@ -828,6 +865,33 @@
                 smsForm.value.preview = buildSmsMessage();
             };
 
+            const ensureCallTokenForPreview = async () => {
+                if (!activeLead.value?.id || activeLead.value?.client_call_token) return;
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${activeLead.value.id}/send-call-detailer-sms`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${apiKey.value}`,
+                            'X-Admin-API-Key': apiKey.value,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ preview_only: true })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.client_call_token) {
+                        activeLead.value.client_call_token = data.client_call_token;
+                        const orig = leads.value.find(l => l.id === activeLead.value.id);
+                        if (orig) orig.client_call_token = data.client_call_token;
+                        smsForm.value.preview = buildSmsMessage();
+                    } else if (!res.ok) {
+                        smsForm.value.statusMessage = data.message || 'Unable to generate Call Your Detailer link.';
+                        smsForm.value.statusError = true;
+                    }
+                } catch (e) {
+                    console.error('Could not generate call token for preview:', e);
+                }
+            };
+
             watch(
                 () => [
                     smsForm.value.type,
@@ -837,9 +901,13 @@
                     smsForm.value.confTime,
                     smsForm.value.confService
                 ],
-                () => {
+                ([newType]) => {
                     smsForm.value.preview = buildSmsMessage();
                     smsForm.value.statusMessage = '';
+                    smsForm.value.statusError = false;
+                    if (newType === 'call_detailer' && !activeLead.value?.client_call_token) {
+                        ensureCallTokenForPreview();
+                    }
                 }
             );
 
@@ -851,6 +919,7 @@
                 if (smsForm.value.type === 'confirmation') {
                     if (!smsForm.value.confDate || !smsForm.value.confTime || !smsForm.value.confService) return false;
                 }
+                if (smsForm.value.type === 'call_detailer' && !activeLead.value?.client_call_token) return false;
                 if (!(smsForm.value.preview || '').trim()) return false;
                 return true;
             });
@@ -906,6 +975,32 @@
                 smsForm.value.statusError = false;
 
                 try {
+                    if (smsForm.value.type === 'call_detailer') {
+                        const res = await fetch(`${API_BASE_URL}/admin/leads/${activeLead.value.id}/send-call-detailer-sms`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${apiKey.value}`,
+                                'X-Admin-API-Key': apiKey.value,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ message_body: messageToSend })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            if (data.client_call_token) {
+                                activeLead.value.client_call_token = data.client_call_token;
+                                const orig = leads.value.find(l => l.id === activeLead.value.id);
+                                if (orig) orig.client_call_token = data.client_call_token;
+                            }
+                            smsForm.value.statusMessage = `✅ ${data.message || 'Call Your Detailer text sent!'}`;
+                            smsForm.value.statusError = false;
+                        } else {
+                            smsForm.value.statusMessage = `❌ ${data.message || 'Failed to send Call Your Detailer text.'}`;
+                            smsForm.value.statusError = true;
+                        }
+                        return;
+                    }
+
                     const response = await fetch(SMS_DISPATCH_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -1140,6 +1235,9 @@
                 activeLead.value._error = '';
                 activeLead.value._isCalling = false;
                 activeLead.value._callSuccess = false;
+                activeLead.value._isSendingCallSms = false;
+                activeLead.value._callSmsSuccess = false;
+                activeLead.value._copiedCallLink = false;
                 if (!activeLead.value.service_cost) activeLead.value.service_cost = extractPrice(lead.deal_name);
                 if (!activeLead.value.contractor_expense) activeLead.value.contractor_expense = extractPrice(lead.pay);
 
@@ -1210,6 +1308,65 @@
                     activeLead.value._error = 'Network error while triggering manual call.';
                 } finally {
                     activeLead.value._isCalling = false;
+                }
+            };
+
+            const sendCallDetailerSms = async (leadId) => {
+                activeLead.value._isSendingCallSms = true;
+                activeLead.value._callSmsSuccess = false;
+                activeLead.value._error = '';
+
+                const originalLead = leads.value.find(l => l.id === leadId);
+                if (originalLead && (
+                    originalLead.contractor_id_field !== activeLead.value.contractor_id_field ||
+                    originalLead.status !== activeLead.value.status
+                )) {
+                    activeLead.value._error = 'Please save your contractor/status changes first before sending the Call Your Detailer text.';
+                    activeLead.value._isSendingCallSms = false;
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${leadId}/send-call-detailer-sms`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${apiKey.value}`,
+                            'X-Admin-API-Key': apiKey.value,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({})
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                        if (data.client_call_token) {
+                            activeLead.value.client_call_token = data.client_call_token;
+                            if (originalLead) originalLead.client_call_token = data.client_call_token;
+                        }
+                        activeLead.value._callSmsSuccess = true;
+                        setTimeout(() => {
+                            if (activeLead.value.id === leadId) activeLead.value._callSmsSuccess = false;
+                        }, 3500);
+                    } else {
+                        activeLead.value._error = data.message || 'Failed to send Call Your Detailer text.';
+                    }
+                } catch (e) {
+                    activeLead.value._error = 'Network error while sending Call Your Detailer text.';
+                } finally {
+                    activeLead.value._isSendingCallSms = false;
+                }
+            };
+
+            const copyCallLink = async (token) => {
+                if (!token) return;
+                const url = `https://michieauto.com/call?id=${token}`;
+                try {
+                    await navigator.clipboard.writeText(url);
+                    activeLead.value._copiedCallLink = true;
+                    setTimeout(() => {
+                        activeLead.value._copiedCallLink = false;
+                    }, 2000);
+                } catch (e) {
+                    window.prompt('Copy Call Your Detailer link:', url);
                 }
             };
 
@@ -1496,7 +1653,8 @@
                 isFetchingMaskedLogs, activeMaskedLogs, fetchMaskedLogsForJob, loadAndPlayRecording, formatLogTimestamp, formatDuration, closeModal,
                 getActiveTips, getActiveAcceptedBase, getTotalContractorPay,
                 smsForm, smsServiceOptions, canSendSms, refreshSmsPreview, sendClientSms,
-                login, logout, editLead, saveLead, deleteLead, triggerManualCall, getContractorName, formatDateForDisplay, formatTime, getEffectiveStatus, getStatusBadgeClass
+                login, logout, editLead, saveLead, deleteLead, triggerManualCall, sendCallDetailerSms, copyCallLink,
+                getContractorName, formatDateForDisplay, formatTime, getEffectiveStatus, getStatusBadgeClass
             };
         }
     }).mount('#app');
