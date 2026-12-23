@@ -2144,6 +2144,7 @@
 
                         const resolvedRate = parseFloat(job.accepted_pay_rate || 0);
                         const resolvedTransport = parseFloat(job.accepted_transportation_pay || 0);
+                        const resolvedBase = Math.max(0, resolvedRate - resolvedTransport);
                         const acceptedDisplay = `$${resolvedRate.toFixed(2)} + ${tipLabel}`;
 
                         let customerDetails = '';
@@ -2261,11 +2262,16 @@
                                     <h4 class="text-[11px] uppercase tracking-wider text-[#767676] font-bold mb-2">Locked Payout</h4>
                                     <div class="bg-[#FAFAFA] border border-[#E7E7E7] rounded-2xl p-4 text-center space-y-2">
                                         <div class="text-2xl font-black text-[#00875A] tabular-nums">$${resolvedRate.toFixed(2)}</div>
+                                        ${resolvedTransport > 0 ? `<p class="text-[11px] font-semibold text-[#606060] !mt-0.5">Total payout (Transportation Bonus Included + 100% tips)</p>` : ''}
                                         <div class="flex items-center justify-center gap-2 flex-wrap">
-                                            ${resolvedTransport > 0 ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">🚗 +$${resolvedTransport.toFixed(2)} TRANSPORT</span>` : ''}
+                                            ${resolvedTransport > 0 ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#0369A1] bg-[#E0F2FE] px-3 py-1 rounded-full">🚗 Transportation Bonus Included</span>` : ''}
                                             <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#00875A] bg-[#E6F4EF] px-3 py-1 rounded-full">💵 + ${tipLabel}</span>
                                         </div>
-                                        <p class="text-[11px] font-bold text-[#606060]">Locked Rate: ${acceptedDisplay}</p>
+                                        <p class="text-xs font-medium text-[#606060]">
+                                            ${resolvedTransport > 0
+                                                ? `Base: $${resolvedBase.toFixed(2)} + Transport: $${resolvedTransport.toFixed(2)} = $${resolvedRate.toFixed(2)} + ${tipLabel}`
+                                                : `Locked Rate: ${acceptedDisplay}`}
+                                        </p>
                                     </div>
                                 </div>
 
