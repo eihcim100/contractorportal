@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MichieCRM Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB133ISKHPtat18iloHDlqm2QHBv133sOk&libraries=places"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        [v-cloak] { display: none; }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex; justify-content: center; align-items: flex-start;
+            z-index: 50; padding: 0.5rem; overflow-y: auto;
+        }
+        .modal-content {
+            background-color: white; padding: 1.5rem; border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            width: 100%; max-width: 900px; margin-top: 2rem; margin-bottom: 2rem;
+        }
+        .custom-input {
+            width: 100%; padding: 0.75rem; border: 1px solid #d1d5db;
+            border-radius: 0.5rem; transition: all 0.2s; font-size: 16px; 
+        }
+        .custom-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.25); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body>
+
+<div id="app" v-cloak class="min-h-screen flex flex-col">
+    <!-- Login Screen -->
+    <div v-if="!isLoggedIn" class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2 text-center">MichieCRM</h2>
+            <p class="text-gray-500 text-center mb-8">Admin Secure Access</p>
+            <form @submit.prevent="login">
+                <input type="password" v-model="apiKey" required class="custom-input mb-4" placeholder="Admin API Key">
+                <button type="submit" :disabled="isLoading" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-lg transition shadow-lg">
+                    {{ isLoading ? 'Authenticating...' : 'Secure Login' }}
+                </button>
+                <p v-if="error" class="text-red-500 text-sm text-center mt-4">{{ error }}</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div v-else class="flex-grow flex flex-col">
+        <nav class="bg-white shadow-md border-b sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <div class="bg-blue-600 text-white p-1.5 rounded-lg font-black text-xl leading-none">M</div>
+                    <h1 class="text-xl font-black text-gray-800 tracking-tight">MichieCRM</h1>
+                </div>
+                
+                <div class="flex bg-gray-100 p-1 rounded-xl w-full sm:w-auto">
+                    <button @click="currentTab = 'leads'" :class="currentTab === 'leads' ? 'bg-white shadow text-blue-600' : 'text-gray-500'" class="flex-1 sm:flex-none px-4 py-2 rounded-lg font-bold text-sm transition">Jobs</button>
+                    <button @click="currentTab = 'reports'" :class="currentTab === 'reports' ? 'bg-white shadow text-blue-600' : 'text-gray-500'" class="flex-1 sm:flex-none px-4 py-2 rounded-lg font-bold text-sm transition">Reports</button>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-500 font-medium">Total Jobs: {{ sortedFilteredLeads.length }}</span>
+                    <button @click="logout" class="bg-red-50 hover:bg-red-100 text-red-600 font-semibold py-2 px-4 rounded-lg transition">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="flex-grow p-3 sm:p-6 max-w-7xl mx-auto w-full">
+            <!-- Jobs Tab -->
+            <div v-if="currentTab === 'leads'" class="space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white p-4 rounded-xl shadow-sm border">
+                    <h2 class="text-lg font-black text-gray-700 uppercase tracking-wide">Jobs Database</h2>
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" v-model="searchQuery" placeholder="Search clients or vehicles..." class="custom-input !py-2 pl-10 text-sm">
+                        <span class="absolute left-3 top-2.5 opacity-30">🔍</span>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200">
+                    <div class="overflow-x-auto hide-scrollbar">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-4 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Appointment</th>
+                                    <th class="px-4 py-4 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Customer</th>
+                                    <th class="hidden md:table-cell px-4 py-4 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Vehicle</th>
+                                    <th class="hidden lg:table-cell px-4 py-4 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Assigned To</th>
+                                    <th class="px-4 py-4 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Status</th>
+                                    <th class="px-4 py-4 text-right font-black text-gray-400 uppercase tracking-widest text-[10px]">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-100">
+                                <tr v-if="isLoading" class="text-center"><td colspan="6" class="py-12 text-gray-400 font-medium">Loading Database...</td></tr>
+                                <tr v-for="lead in sortedFilteredLeads" :key="lead.id" class="hover:bg-blue-50/30 transition group">
+                                    <td class="px-4 py-4">
+                                        <div class="flex flex-col">
+                                            <div class="text-lg font-black text-blue-700 leading-none mb-1">{{ formatTime(lead.appointment_time) }}</div>
+                                            <div class="text-sm font-bold text-gray-900 bg-blue-100 px-2 py-0.5 rounded-md inline-block w-max">{{ formatDateForDisplay(lead.appointment_date) }}</div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <div class="font-bold text-gray-900 truncate max-w-[120px] sm:max-w-none">{{ lead.customer_name || 'N/A' }}</div>
+                                        <div class="text-[11px] font-bold text-gray-400 uppercase">{{ lead.customer_phone || 'N/A' }}</div>
+                                    </td>
+                                    <td class="hidden md:table-cell px-4 py-4">
+                                        <div class="text-sm font-bold text-gray-700">{{ lead.vehicle_year }} {{ lead.vehicle_make }}</div>
+                                        <div class="text-[11px] font-bold text-gray-400 uppercase">{{ lead.service_level || 'Detail' }}</div>
+                                    </td>
+                                    <td class="hidden lg:table-cell px-4 py-4">
+                                        <div class="text-sm font-bold text-gray-600">{{ getContractorName(lead.contractor_id_field) }}</div>
+                                        <div v-if="lead.accepted_pay_rate && parseFloat(lead.accepted_pay_rate) > 0" class="text-[10px] font-black text-emerald-600 uppercase mt-0.5">
+                                            Contractor Pay: ${{ getTotalContractorPay(lead).toFixed(2) }}
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-4">
+                                        <span :class="getStatusBadgeClass(lead)">
+                                            {{ getEffectiveStatus(lead).toUpperCase() }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-4 text-right">
+                                        <button @click="editLead(lead)" class="bg-white text-blue-600 hover:bg-blue-600 hover:text-white font-black text-[10px] uppercase tracking-tighter border-2 border-blue-100 px-3 py-2 rounded-lg transition shadow-sm">View All</button>
+                                    </td>
+                                </tr>
+                                <tr v-if="sortedFilteredLeads.length === 0 && !isLoading" class="text-center">
+                                    <td colspan="6" class="py-12 text-gray-400 font-medium">No active jobs found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports Tab (Financials) -->
+            <div v-if="currentTab === 'reports'" class="space-y-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border flex flex-col md:flex-row gap-4">
+                    <div class="flex-1">
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Timeframe</label>
+                        <select v-model="reportTimeframe" class="custom-input !py-2 bg-gray-50">
+                            <option value="7days">Last 7 Days</option>
+                            <option value="30days">Last 30 Days</option>
+                            <option value="3months">Last 3 Months</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                    </div>
+                    <div v-if="reportTimeframe === 'custom'" class="flex gap-2 flex-1">
+                        <div class="flex-1 text-center">
+                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">From</label>
+                            <input type="date" v-model="reportCustomStart" class="custom-input !py-2 text-xs">
+                        </div>
+                        <div class="flex-1 text-center">
+                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">To</label>
+                            <input type="date" v-model="reportCustomEnd" class="custom-input !py-2 text-xs">
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Contractor</label>
+                        <select v-model="reportContractor" class="custom-input !py-2 bg-gray-50">
+                            <option value="ALL">All Staff</option>
+                            <option v-for="c in contractors" :key="c.email" :value="c.email">{{ c.first_name }} {{ c.last_name }}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Financial Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-blue-500">
+                        <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Jobs</h3>
+                        <p class="text-3xl font-black text-gray-800">{{ generatedReport.jobCount }}</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-purple-500">
+                        <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Avg Ticket</h3>
+                        <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-1">(Pre-Tip)</p>
+                        <p class="text-3xl font-black text-gray-800">${{ generatedReport.avgTicketBeforeTips.toFixed(2) }}</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-orange-500">
+                        <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Tips / Extra</h3>
+                        <p class="text-3xl font-black text-gray-800">${{ generatedReport.totalTips.toFixed(2) }}</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-red-500">
+                        <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Labor Cost</h3>
+                        <p class="text-3xl font-black text-gray-800">${{ generatedReport.totalExpense.toFixed(2) }}</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border-b-4 border-green-500">
+                        <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Net Profit</h3>
+                        <p class="text-3xl font-black" :class="generatedReport.totalProfit >= 0 ? 'text-green-600' : 'text-red-600'">
+                            {{ generatedReport.totalProfit < 0 ? '-' : '' }}${{ Math.abs(generatedReport.totalProfit).toFixed(2) }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Financial Table -->
+                <div class="bg-white rounded-2xl shadow-sm border overflow-hidden mt-6">
+                    <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                        <h2 class="text-sm font-black text-gray-700 uppercase tracking-wide">Job Breakdown</h2>
+                        <button type="button" @click="exportReportPDF" :disabled="!generatedReport.rows || generatedReport.rows.length === 0"
+                                class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-[10px] uppercase tracking-widest px-3.5 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5">
+                            <span>Export PDF</span>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto hide-scrollbar">
+                        <table class="min-w-full divide-y divide-gray-200 text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Date</th>
+                                    <th class="px-4 py-3 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Customer</th>
+                                    <th class="hidden sm:table-cell px-4 py-3 text-left font-black text-gray-400 uppercase tracking-widest text-[10px]">Staff</th>
+                                    <th class="px-4 py-3 text-right font-black text-gray-400 uppercase tracking-widest text-[10px]">Base Price</th>
+                                    <th class="px-4 py-3 text-right font-black text-gray-400 uppercase tracking-widest text-[10px]">Accepted Rate</th>
+                                    <th class="px-4 py-3 text-right font-black text-gray-400 uppercase tracking-widest text-[10px]">Tips / Extra</th>
+                                    <th class="px-4 py-3 text-right font-black text-gray-400 uppercase tracking-widest text-[10px]">Contractor Pay</th>
+                                    <th class="px-4 py-3 text-right font-black text-green-600 uppercase tracking-widest text-[10px]">Net Profit</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-100">
+                                <tr v-for="row in generatedReport.rows" :key="row.id" class="hover:bg-gray-50 transition">
+                                    <td class="px-4 py-3 whitespace-nowrap text-xs font-bold text-gray-600">{{ formatDateForDisplay(row.appointment_date) }}</td>
+                                    <td class="px-4 py-3 text-xs font-bold text-gray-900">{{ row.customer_name || 'N/A' }}</td>
+                                    <td class="hidden sm:table-cell px-4 py-3 text-xs font-bold text-gray-500">{{ getContractorName(row.contractor_id_field) }}</td>
+                                    <td class="px-4 py-3 text-right text-xs font-bold text-gray-700">${{ row.baseRev.toFixed(2) }}</td>
+                                    <td class="px-4 py-3 text-right text-xs font-bold text-blue-600">${{ row.acceptedBase.toFixed(2) }}</td>
+                                    <td class="px-4 py-3 text-right text-xs font-bold text-orange-500">${{ row.tips.toFixed(2) }}</td>
+                                    <td class="px-4 py-3 text-right text-xs font-bold text-red-500">-${{ row.expense.toFixed(2) }}</td>
+                                    <td class="px-4 py-3 text-right text-sm font-black" :class="row.profit >= 0 ? 'text-green-600' : 'text-red-500'">
+                                        {{ row.profit < 0 ? '-' : '' }}${{ Math.abs(row.profit).toFixed(2) }}
+                                    </td>
+                                </tr>
+                                <tr v-if="generatedReport.rows && generatedReport.rows.length === 0">
+                                    <td colspan="8" class="px-4 py-8 text-center text-gray-400 font-medium">No completed jobs found for this timeframe.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Job Details Modal -->
+    <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-2xl font-black text-gray-800 leading-tight">Job Details</h3>
+                    <p class="text-xs font-bold text-blue-600 uppercase tracking-widest">ID #{{ activeLead.id }}</p>
+                </div>
+                <button @click="closeModal" class="bg-gray-100 text-gray-400 hover:text-gray-800 p-2 rounded-full transition">✕</button>
+            </div>
+            
+            <form @submit.prevent="saveLead" class="space-y-6">
+                <!-- Data Grids (Customer, Contractor, Scheduling, Financials) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Client Information</p>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Full Name</label>
+                                    <input type="text" v-model="activeLead.customer_name" class="custom-input">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Phone Number</label>
+                                    <input type="text" v-model="activeLead.customer_phone" class="custom-input">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Full Address (Google Verified)</label>
+                                    <input type="text" id="autocomplete-address" v-model="activeLead.customer_address" class="custom-input">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Assigned Contractor</p>
+                            <select v-model="activeLead.contractor_id_field" class="custom-input font-bold text-gray-700 mb-2">
+                                <option value="">Select a Contractor</option>
+                                <option v-for="c in contractors" :key="c.email" :value="c.email">{{ c.first_name }} {{ c.last_name }}</option>
+                            </select>
+                            
+                            <div v-if="activeLead.contractor_id_field" class="mt-2 pt-2 border-t border-gray-200 space-y-2">
+                                <button type="button" @click="triggerManualCall(activeLead.id)"
+                                        :disabled="activeLead._isCalling"
+                                        class="w-full text-xs font-bold py-3 rounded-lg border transition shadow-sm flex items-center justify-center gap-2"
+                                        :class="activeLead._callSuccess ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100' : 'bg-white text-blue-600 hover:bg-blue-50 border-blue-200'">
+                                    
+                                    <span v-if="!activeLead._callSuccess && !activeLead._isCalling">📞</span>
+                                    <span v-if="activeLead._callSuccess">✅</span>
+                                    <span v-if="activeLead._isCalling">⏳</span>
+                                    
+                                    {{ activeLead._callSuccess ? 'Reminder Sent!' : (activeLead._isCalling ? 'Triggering Call...' : 'Call contractor to remind them') }}
+                                </button>
+
+                                <button type="button" @click="sendCallDetailerSms(activeLead.id)"
+                                        :disabled="activeLead._isSendingCallSms"
+                                        class="w-full text-xs font-bold py-3 rounded-lg border transition shadow-sm flex items-center justify-center gap-2"
+                                        :class="activeLead._callSmsSuccess ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100' : 'bg-white text-emerald-700 hover:bg-emerald-50 border-emerald-200'">
+                                    
+                                    <span v-if="!activeLead._callSmsSuccess && !activeLead._isSendingCallSms">📲</span>
+                                    <span v-if="activeLead._callSmsSuccess">✅</span>
+                                    <span v-if="activeLead._isSendingCallSms">⏳</span>
+                                    
+                                    {{ activeLead._callSmsSuccess ? 'Call Link Sent to Client!' : (activeLead._isSendingCallSms ? 'Sending Call Link...' : 'Send "Call Your Detailer" Text') }}
+                                </button>
+
+                                <div v-if="activeLead.client_call_token" class="text-[11px] text-gray-500 flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-gray-200">
+                                    <span class="truncate font-mono">michieauto.com/call?id={{ activeLead.client_call_token }}</span>
+                                    <button type="button" @click="copyCallLink(activeLead.client_call_token)" class="text-blue-600 font-bold hover:underline shrink-0">
+                                        {{ activeLead._copiedCallLink ? 'Copied!' : 'Copy' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Scheduling</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Date</label>
+                                    <input type="text" v-model="activeLead.display_date" class="custom-input" placeholder="MM/DD/YYYY">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Time</label>
+                                    <input type="text" v-model="activeLead.appointment_time" class="custom-input" placeholder="02:30 PM">
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Current Status</label>
+                                <select v-model="activeLead.status" class="custom-input">
+                                    <option value="pending">Pending / Open</option>
+                                    <option value="accepted">Accepted / Claimed</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="declined">Declined / Lost</option>
+                                    <option value="voided">Voided / Hidden</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Service & Legacy Pay</p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Service Level</label>
+                                    <input type="text" v-model="activeLead.service_level" class="custom-input !py-2 text-sm" placeholder="e.g. Full Detail">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Legacy Pay Text</label>
+                                    <input type="text" v-model="activeLead.pay" class="custom-input !py-2 text-sm" placeholder="e.g. $120 + $20 Tips">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Financials Box: Contractor Pay ($) = Accepted Rate + Tips/Other Amounts in Legacy Pay Text -->
+                        <div class="bg-green-50 p-4 rounded-xl border border-green-100 space-y-3">
+                            <p class="text-[10px] font-black text-green-600 uppercase tracking-widest">Financials</p>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div>
+                                    <label class="text-[10px] font-black text-green-700 uppercase mb-1 block">Package Price ($)</label>
+                                    <input type="number" step="0.01" v-model="activeLead.service_cost" class="custom-input !border-green-200 !py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-blue-700 uppercase mb-1 block">Accepted Rate ($)</label>
+                                    <input type="number" step="0.01" v-model="activeLead.accepted_pay_rate" placeholder="Pending" class="custom-input !border-blue-300 bg-blue-50/40 font-bold text-blue-900 !py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-black text-red-700 uppercase mb-1 block">Contractor Pay ($)</label>
+                                    <input type="number" step="0.01" :value="getTotalContractorPay(activeLead).toFixed(2)" readonly class="custom-input !border-red-200 bg-white font-black text-red-600 !py-2 text-sm cursor-not-allowed" title="Accepted Rate + Tips/Other amounts from Legacy Pay Text">
+                                </div>
+                            </div>
+                            <p class="text-[11px] font-bold text-gray-600">
+                                Formula: Accepted Rate (${{ getActiveAcceptedBase(activeLead).toFixed(2) }})
+                                + Legacy Tips/Extra (${{ getActiveTips(activeLead).toFixed(2) }})
+                                = <span class="text-red-600 font-black">${{ getTotalContractorPay(activeLead).toFixed(2) }}</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Send Client SMS Dispatcher (Prefilled from Appointment) -->
+                <div class="bg-sky-50/70 p-5 rounded-2xl border border-sky-200 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-black text-sky-700 uppercase tracking-[0.2em]">Send Client SMS 📱</p>
+                            <p class="text-xs text-slate-600 font-medium mt-0.5">Prefilled from this appointment. Select a text type to preview &amp; send.</p>
+                        </div>
+                        <span class="text-[10px] font-black uppercase tracking-wider bg-white text-sky-700 border border-sky-200 px-2.5 py-1 rounded-full w-max">
+                            SMS Dispatcher
+                        </span>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Select Text Type to Send</label>
+                        <select v-model="smsForm.type" class="custom-input !py-2.5 font-bold text-gray-800 bg-white border-sky-200">
+                            <option value="">-- Select Message Type --</option>
+                            <option value="call_detailer">Call Your Detailer Link 📞</option>
+                            <option value="ai_quote">AI Instant Quote Link ✨</option>
+                            <option value="interior">Interior Detail Link</option>
+                            <option value="full">Full Detail Link</option>
+                            <option value="photo_request">Photo Request Text</option>
+                            <option value="confirmation">Appointment Confirmation Text</option>
+                        </select>
+                    </div>
+
+                    <div v-if="smsForm.type" class="space-y-4 pt-2 border-t border-sky-200/70">
+                        <!-- Prefilled Client & Vehicle Fields -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Client First Name <span class="text-red-500">*</span></label>
+                                <input type="text" v-model="smsForm.firstName" placeholder="e.g. John" class="custom-input !py-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Client Cell Phone <span class="text-red-500">*</span></label>
+                                <input type="tel" v-model="smsForm.phone" placeholder="(555) 555-5555" class="custom-input !py-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Vehicle Year, Make &amp; Model</label>
+                                <input type="text" v-model="smsForm.vehicleInfo" placeholder="e.g. 2020 Honda Civic" class="custom-input !py-2 text-sm bg-white">
+                            </div>
+                        </div>
+
+                        <!-- Conditional Confirmation Details -->
+                        <div v-if="smsForm.type === 'confirmation'" class="bg-white p-4 rounded-xl border border-sky-200 space-y-3">
+                            <p class="text-[10px] font-black text-sky-700 uppercase tracking-widest border-b border-sky-100 pb-1.5">Confirmation Details (Prefilled)</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Date Booked <span class="text-red-500">*</span></label>
+                                    <input type="date" v-model="smsForm.confDate" class="custom-input !py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Time Booked <span class="text-red-500">*</span></label>
+                                    <input type="time" v-model="smsForm.confTime" class="custom-input !py-2 text-sm">
+                                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                        <button type="button" @click="smsForm.confTime = '08:00'" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 transition">8:00 AM</button>
+                                        <button type="button" @click="smsForm.confTime = '12:00'" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 transition">12:00 PM</button>
+                                        <button type="button" @click="smsForm.confTime = '17:00'" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 transition">5:00 PM</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Service Booked <span class="text-red-500">*</span></label>
+                                    <select v-model="smsForm.confService" class="custom-input !py-2 text-sm bg-white">
+                                        <option value="">Select Service...</option>
+                                        <option v-if="smsForm.leadServiceOption && !smsServiceOptions.includes(smsForm.leadServiceOption)" :value="smsForm.leadServiceOption">
+                                            {{ smsForm.leadServiceOption }} (From Job)
+                                        </option>
+                                        <option v-for="opt in smsServiceOptions" :key="opt" :value="opt">{{ opt }}</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Vehicle Type</label>
+                                    <select v-model="smsForm.confVehicleType" class="custom-input !py-2 text-sm bg-white">
+                                        <option value="">Select Type...</option>
+                                        <option value="Car">Car</option>
+                                        <option value="Truck">Truck</option>
+                                        <option value="SUV">SUV</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Message Preview -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-[10px] font-black text-gray-500 uppercase tracking-widest">Message Preview (Editable)</label>
+                                <button type="button" @click="refreshSmsPreview" class="text-[10px] font-bold text-sky-700 hover:underline">Reset to Template</button>
+                            </div>
+                            <textarea v-model="smsForm.preview" rows="6" class="custom-input !py-2.5 text-xs bg-white text-slate-700 leading-relaxed"></textarea>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                            <button type="button" @click="sendClientSms" :disabled="!canSendSms || smsForm.isSending"
+                                    class="flex-1 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider py-3.5 px-5 rounded-xl shadow transition">
+                                {{ smsForm.isSending ? 'Sending...' : (canSendSms ? 'Send Text Message 🚀' : 'Fill Required Fields to Send') }}
+                            </button>
+                        </div>
+
+                        <p v-if="smsForm.statusMessage" class="text-xs font-bold text-center"
+                           :class="smsForm.statusError ? 'text-red-600' : 'text-green-600'">
+                            {{ smsForm.statusMessage }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Internal Notes -->
+                <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 mt-4">
+                    <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Job & Vehicle Notes</p>
+                    <div class="grid grid-cols-3 gap-3 mb-3">
+                        <div>
+                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Year</label>
+                            <input type="text" v-model="activeLead.vehicle_year" class="custom-input !py-2 text-sm" placeholder="Year">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Make</label>
+                            <input type="text" v-model="activeLead.vehicle_make" class="custom-input !py-2 text-sm" placeholder="Make">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Model</label>
+                            <input type="text" v-model="activeLead.vehicle_model" class="custom-input !py-2 text-sm" placeholder="Model">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Job Notes</label>
+                        <textarea v-model="activeLead.job_notes" rows="3" class="custom-input" placeholder="Any specific instructions..."></textarea>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Customer Service Notes (Admin/AI Internal Only)</label>
+                        <textarea v-model="activeLead.customer_service_notes" rows="4" class="custom-input bg-yellow-50 !border-yellow-200" placeholder="Internal notes... (AI logs here)"></textarea>
+                    </div>
+                </div>
+
+                <!-- AI Initial Quote (Before Photos) -->
+                <div v-if="activeLead.report && activeLead.report.breakdown" class="bg-blue-50/50 p-5 rounded-2xl border border-blue-100 mt-4 shadow-sm">
+                    <p class="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em] mb-4">AI Pre-Job Scan (Before Photos)</p>
+                    <div class="mb-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+                        <div>
+                            <span class="font-black text-slate-800 text-lg block leading-none">{{ activeLead.report.name }}</span>
+                            <span class="text-green-600 font-black">{{ activeLead.report.price }} quoted</span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-600 font-medium italic mb-5 leading-relaxed">"{{ activeLead.report.summary }}"</p>
+                    
+                    <div class="flex overflow-x-auto gap-4 pb-4 no-scrollbar">
+                        <div v-for="item in activeLead.report.breakdown" class="w-56 flex-shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col group">
+                            <div class="overflow-hidden h-36">
+                                <img :src="getQuoteImgUrl(item.img)" class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300" @click="openUrl(getQuoteImgUrl(item.img))">
+                            </div>
+                            <div class="p-3 flex-grow bg-white">
+                                <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-1 border-b border-slate-100 pb-1">{{ item.label }}</p>
+                                <p class="text-xs text-slate-600 line-clamp-3 mt-1 leading-snug" :title="item.feedback">{{ item.feedback }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Post-Job QA Report (After Photos) -->
+                <div class="bg-purple-50/50 p-5 rounded-2xl border border-purple-100 mt-4 shadow-sm">
+                    <p class="text-[10px] font-black text-purple-600 uppercase tracking-[0.2em] mb-4">Post-Job QA Report (After Photos)</p>
+                    
+                    <div v-if="isFetchingQa" class="flex items-center gap-3 py-4">
+                        <div class="w-5 h-5 border-2 border-purple-200 border-t-purple-600 rounded-full animate-spin"></div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Checking QA Server...</span>
+                    </div>
+                    
+                    <div v-else-if="!activeQaReport" class="py-4">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">No QA Report submitted for this job yet.</p>
+                    </div>
+                    
+                    <div v-else>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-5 mb-6 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                            <div :class="getQaScoreClass(activeQaReport.score)" class="w-20 h-20 rounded-full flex flex-col items-center justify-center border-[6px] shrink-0">
+                                <span class="text-2xl font-black leading-none">{{ Number(activeQaReport.score).toFixed(1) }}</span>
+                                <span class="text-[8px] font-black uppercase opacity-60 tracking-widest mt-1">Score</span>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Contractor: {{ activeQaReport.contractor }}</p>
+                                <p class="text-sm text-slate-700 font-medium leading-relaxed italic">"{{ activeQaReport.summary }}"</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex overflow-x-auto gap-4 pb-4 no-scrollbar">
+                            <div v-for="item in activeQaReport.analysis" class="w-56 flex-shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col group">
+                                <div class="overflow-hidden h-36">
+                                    <img :src="getQaImgUrl(item.img)" class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300" @click="openUrl(getQaImgUrl(item.img))">
+                                </div>
+                                <div class="p-3 flex-grow bg-white">
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-purple-600 mb-1 border-b border-slate-100 pb-1">{{ item.label }}</p>
+                                    <p class="text-xs text-slate-600 line-clamp-3 mt-1 leading-snug" :title="item.feedback">{{ item.feedback }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Masked Call Recordings & Contact Logs -->
+                <div class="bg-emerald-50/60 p-5 rounded-2xl border border-emerald-100 mt-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="text-[10px] font-black text-emerald-700 uppercase tracking-[0.2em]">Masked Call Recordings &amp; Logs</p>
+                        <button type="button" @click="fetchMaskedLogsForJob(activeLead.id)" class="text-[10px] font-black uppercase tracking-wider text-emerald-700 hover:text-emerald-900 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg transition">
+                            Refresh
+                        </button>
+                    </div>
+
+                    <div v-if="isFetchingMaskedLogs" class="flex items-center gap-3 py-4">
+                        <div class="w-5 h-5 border-2 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Loading Call Recordings...</span>
+                    </div>
+
+                    <div v-else-if="activeMaskedLogs.length === 0" class="py-3">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">No masked calls or recordings logged for this job yet.</p>
+                    </div>
+
+                    <div v-else class="space-y-3">
+                        <div v-for="log in activeMaskedLogs" :key="log.id" class="bg-white p-4 rounded-xl border border-emerald-100 shadow-sm space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full"
+                                          :class="log.channel === 'voice' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'">
+                                        {{ log.channel === 'voice' ? '📞 Voice Call' : '💬 SMS' }}
+                                    </span>
+                                    <span class="text-xs font-bold text-gray-800">
+                                        {{ log.direction === 'contractor_to_client' ? 'Contractor → Client' : 'Client → Contractor' }}
+                                    </span>
+                                    <span v-if="log.recording_duration !== null && log.recording_duration !== undefined" class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                                        {{ formatDuration(log.recording_duration) }}
+                                    </span>
+                                </div>
+                                <span class="text-[11px] font-semibold text-gray-400">{{ formatLogTimestamp(log.created_at) }}</span>
+                            </div>
+
+                            <div v-if="log.channel === 'sms' && log.message_body" class="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-100 whitespace-pre-wrap">
+                                {{ log.message_body }}
+                            </div>
+
+                            <div v-if="log.channel === 'voice'">
+                                <div v-if="log.recording_sid">
+                                    <div v-if="!log._audioUrl" class="flex items-center gap-2">
+                                        <button type="button" @click="loadAndPlayRecording(log)" :disabled="log._loadingAudio"
+                                                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5 disabled:opacity-60">
+                                            <span>{{ log._loadingAudio ? '⏳ Loading Audio...' : '▶ Play Recording' }}</span>
+                                        </button>
+                                        <span class="text-[11px] text-gray-400 font-mono">{{ log.recording_sid }}</span>
+                                    </div>
+                                    <div v-else class="space-y-2">
+                                        <audio controls autoplay :src="log._audioUrl" class="w-full h-10"></audio>
+                                        <div class="flex justify-end">
+                                            <a :href="log._audioUrl" :download="`job-${activeLead.id}-${log.recording_sid}.mp3`"
+                                               class="text-[11px] font-bold text-emerald-700 hover:underline">
+                                                ⬇ Download MP3
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <p v-if="log._audioError" class="text-xs text-red-500 font-bold mt-1">{{ log._audioError }}</p>
+                                </div>
+                                <div v-else class="text-[11px] font-semibold text-gray-400 italic">
+                                    Status: {{ log.status || 'initiated' }} (no completed recording available)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p v-if="activeLead._error" class="text-red-500 text-sm font-bold mt-2">{{ activeLead._error }}</p>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t">
+                    <button type="submit" class="w-full sm:flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl shadow-lg transition transform active:scale-95">Save Job Details</button>
+                    <button type="button" @click="deleteLead" :class="activeLead._confirmDelete ? 'bg-red-500 text-white' : 'text-red-500 hover:bg-red-50'" class="w-full sm:w-auto px-6 py-4 font-black text-[10px] uppercase tracking-widest rounded-xl transition">
+                        {{ activeLead._confirmDelete ? 'Confirm Void' : 'Void Record' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- INTEGRATION CONFIGURATION ---
+    const QUOTE_SERVER_URL = 'https://quote.michieauto.com';
+    const QA_SERVER_URL = 'https://inspection.michieauto.com'; 
+    const QA_ADMIN_PASSWORD = 'BigBossMan6767';
+    const SMS_DISPATCH_URL = 'https://notify.michieauto.com/send-sms';
+
+    const { createApp, ref, computed, watch, onMounted } = Vue;
+    const API_BASE_URL = 'https://contractors.michieauto.com';
+    const ADMIN_API_BASE_URL = 'https://crm.michieauto.com';
+
+    const SMS_SERVICE_OPTIONS = [
+        'Interior Only level 1',
+        'Interior Only level 2',
+        'Interior Only level 3',
+        'Level 1 Detail',
+        'Level 2 Detail',
+        'Level 3 Detail',
+        'Custom detail service'
+    ];
+
+    function formatPhone(phone) {
+        if (!phone) return phone;
+        let cleaned = String(phone).replace(/\D/g, '');
+        if (cleaned.length === 10) return '+1' + cleaned;
+        if (cleaned.length === 11 && cleaned.startsWith('1')) return '+' + cleaned;
+        return phone;
+    }
+
+    function formatDateForDisplay(dateStr) {
+        if (!dateStr || dateStr === 'N/A') return '';
+        const parts = String(dateStr).split('-');
+        if (parts.length === 3) return `${parts[1]}/${parts[2]}/${parts[0]}`;
+        return dateStr;
+    }
+
+    function formatDateForDB(dateStr) {
+        if (!dateStr) return null;
+        const parts = String(dateStr).split('/');
+        if (parts.length === 3) {
+            const m = parts[0].padStart(2, '0');
+            const d = parts[1].padStart(2, '0');
+            return `${parts[2]}-${m}-${d}`;
+        }
+        return dateStr;
+    }
+
+    function formatTime(timeStr) {
+        if (!timeStr || timeStr === 'N/A') return 'N/A';
+        const match = String(timeStr).trim().match(/^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([AaPp][Mm])?$/);
+        if (!match) return timeStr;
+        let hours = parseInt(match[1], 10);
+        let minutes = match[2] || '00';
+        let suffix = match[3] ? match[3].toUpperCase() : (hours >= 12 ? 'PM' : 'AM');
+        hours = hours % 12 || 12;
+        return `${hours}:${minutes} ${suffix}`;
+    }
+
+    function toInputDate(dateStr) {
+        if (!dateStr || dateStr === 'N/A') return '';
+        const s = String(dateStr).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const parts = s.split('/');
+        if (parts.length === 3) {
+            return `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+        }
+        return '';
+    }
+
+    function to24HourTime(timeStr) {
+        if (!timeStr || timeStr === 'N/A') return '';
+        const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);
+        if (!match) return '';
+        let hours = parseInt(match[1], 10);
+        const minutes = match[2];
+        const suffix = match[3] ? match[3].toUpperCase() : null;
+        if (suffix === 'PM' && hours < 12) hours += 12;
+        if (suffix === 'AM' && hours === 12) hours = 0;
+        return `${String(hours).padStart(2, '0')}:${minutes}`;
+    }
+
+    function extractPrice(str) {
+        if (!str) return 0;
+        const s = String(str).trim();
+        const dollarMatch = s.match(/\$\s*([0-9]+(?:\.[0-9]{2})?)/);
+        if (dollarMatch) return parseFloat(dollarMatch[1]);
+        const numberMatch = s.match(/^([0-9]+(?:\.[0-9]{2})?)/);
+        if (numberMatch) return parseFloat(numberMatch[1]);
+        return 0;
+    }
+
+    // Extracts base pay (first number) and sums ALL tips or other amounts listed in legacy pay text
+    function extractPayAndTips(str) {
+        let exp = 0;
+        let tips = 0;
+        if (!str) return { exp, tips };
+        const cleaned = String(str).replace(/,/g, '').trim();
+        const matches = [...cleaned.matchAll(/[0-9]+(?:\.[0-9]+)?/g)].map(m => parseFloat(m[0]));
+
+        if (cleaned.startsWith('+')) {
+            tips = matches.reduce((sum, val) => sum + val, 0);
+        } else {
+            if (matches.length > 0) exp = matches[0];
+            if (matches.length > 1) {
+                tips = matches.slice(1).reduce((sum, val) => sum + val, 0);
+            }
+        }
+        return { exp, tips };
+    }
+
+    createApp({
+        setup() {
+            const apiKey = ref(localStorage.getItem('crmApiKey') || '');
+            const isLoggedIn = ref(false);
+            const isLoading = ref(false);
+            const error = ref('');
+            const leads = ref([]);
+            const contractors = ref([]);
+            const searchQuery = ref('');
+            const currentTab = ref('leads');
+            const showModal = ref(false);
+            const activeLead = ref({});
+            
+            const isFetchingQa = ref(false);
+            const activeQaReport = ref(null);
+            const isFetchingMaskedLogs = ref(false);
+            const activeMaskedLogs = ref([]);
+
+            const reportTimeframe = ref('30days');
+            const reportCustomStart = ref('');
+            const reportCustomEnd = ref('');
+            const reportContractor = ref('ALL');
+
+            const smsServiceOptions = SMS_SERVICE_OPTIONS;
+            const smsForm = ref({
+                type: '',
+                firstName: '',
+                phone: '',
+                vehicleInfo: '',
+                confDate: '',
+                confTime: '',
+                confService: '',
+                leadServiceOption: '',
+                confVehicleType: '',
+                preview: '',
+                isSending: false,
+                statusMessage: '',
+                statusError: false
+            });
+
+            const getAssignedContractorFirstName = () => {
+                const email = activeLead.value?.contractor_id_field;
+                if (!email) return 'your detailer';
+                const c = contractors.value.find(u => u.email === email);
+                if (c && c.first_name) return c.first_name.trim();
+                return 'your detailer';
+            };
+
+            const buildSmsMessage = () => {
+                const name = (smsForm.value.firstName || '').trim() || '[NAME]';
+                const vehicleRaw = (smsForm.value.vehicleInfo || '').trim();
+                const vehicleText = vehicleRaw ? ` ${vehicleRaw}` : ' vehicle';
+                const vehiclePhotoText = vehicleRaw ? `the ${vehicleRaw}` : 'your vehicle';
+                const vehicleMakeModel = vehicleRaw || '[VEHICLE MAKE AND MODEL]';
+                const type = smsForm.value.type;
+
+                if (!type) return '';
+
+                if (type === 'call_detailer') {
+                    const cFname = getAssignedContractorFirstName();
+                    const token = activeLead.value?.client_call_token;
+                    const callLink = token
+                        ? `https://michieauto.com/call?id=${token}`
+                        : '[GENERATING CALL LINK...]';
+                    return `Michie Auto Detailing: Hi ${name}, need to reach your detailer ${cFname}? Tap here to place a call (active 2 hrs before your appointment until 24 hrs after): ${callLink}`;
+                }
+
+                if (type === 'ai_quote') {
+                    return `Hi ${name}! It's Michie Auto Detail. Here's a link to get your AI Instant detail quote for your ${vehicleMakeModel}. https://quote.michieauto.com/ Once you're done we can go over the results. Questions? Call (405) 295-5189`;
+                }
+
+                if (type === 'interior') {
+                    return `Hey ${name} it's Andrew with Michie Auto Detailing! here's a link to book your interior only detail appointment for your${vehicleText} https://michieauto.com/interior`;
+                }
+
+                if (type === 'full') {
+                    return `Hey ${name} it's Andrew with Michie Auto Detailing! Here's a link to book your auto detail appointment for your${vehicleText} https://michieauto.com/book`;
+                }
+
+                if (type === 'photo_request') {
+                    return `Hi ${name} It's Michie Auto Detail. Could you send us a few photos of ${vehiclePhotoText} so we can have our detailer take a look? This helps us know what type of treatment and restoration options will work best for your vehicle. Send photos of the carpets, the seats, the dashboard and trunk/hatchback area of the vehicle. You can send your photos to (405) 223-8171 and we'll text you back to confirm we got it. Thanks!`;
+                }
+
+                if (type === 'confirmation') {
+                    const date = smsForm.value.confDate ? formatDateForDisplay(smsForm.value.confDate) : '[MM/DD/YYYY]';
+                    const time = smsForm.value.confTime ? formatTime(smsForm.value.confTime) : '[Time IN 12 hour AM OR PM FORMAT]';
+                    const service = smsForm.value.confService || '[Package selected]';
+
+                    return `Hi ${name} it's Michie Auto Detailing, Thanks for booking with us, your ${service} detail is confirmed for ${date} at ${time}\n\nHere's a few reminders for your appointment:\n\nPlease remove all important valuables, personal items, documents out of your vehicle before we start detailing. (This includes all gold cash & jewelry, personal documents and registration paperwork) if there is trash you'd like us to throw away, leave it inside!\n\nNote: We will use your residence's power outlet for our shampooer and our detail equipment. Please direct us upon arrival where we should go to connect to the power. We have an extension cable to connect to any outlet outside.\n\nThe detail process can take anywhere from 1-4 hours and you keep the keys! You do not need to be there the entire time while we detail.\n\nIMPORTANT: When we're finished up, we ask before we leave that you check everything over as we care ❤️ about making our clients cars look awesome and meeting your expectations. If we need to correct something, please let us know before we leave. Return trips will result in a $100 transportation fee charged.\n\nYour booking includes (1) free reschedule. If you need to change your appointment date or time please let us know ASAP so we can get you our soonest available slot.\n\nAnd lastly, if you have any questions or concerns call our 24/7 support line at (405) 295-5189\n\nThank you for booking with us!\nMichie Auto Detail\nhttps://michieauto.com\n(405) 295-5189`;
+                }
+
+                return '';
+            };
+
+            const refreshSmsPreview = () => {
+                smsForm.value.preview = buildSmsMessage();
+            };
+
+            const ensureCallTokenForPreview = async () => {
+                if (!activeLead.value?.id || activeLead.value?.client_call_token) return;
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${activeLead.value.id}/send-call-detailer-sms`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${apiKey.value}`,
+                            'X-Admin-API-Key': apiKey.value,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ preview_only: true })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.client_call_token) {
+                        activeLead.value.client_call_token = data.client_call_token;
+                        const orig = leads.value.find(l => l.id === activeLead.value.id);
+                        if (orig) orig.client_call_token = data.client_call_token;
+                        smsForm.value.preview = buildSmsMessage();
+                    } else if (!res.ok) {
+                        smsForm.value.statusMessage = data.message || 'Unable to generate Call Your Detailer link.';
+                        smsForm.value.statusError = true;
+                    }
+                } catch (e) {
+                    console.error('Could not generate call token for preview:', e);
+                }
+            };
+
+            watch(
+                () => [
+                    smsForm.value.type,
+                    smsForm.value.firstName,
+                    smsForm.value.vehicleInfo,
+                    smsForm.value.confDate,
+                    smsForm.value.confTime,
+                    smsForm.value.confService
+                ],
+                ([newType]) => {
+                    smsForm.value.preview = buildSmsMessage();
+                    smsForm.value.statusMessage = '';
+                    smsForm.value.statusError = false;
+                    if (newType === 'call_detailer' && !activeLead.value?.client_call_token) {
+                        ensureCallTokenForPreview();
+                    }
+                }
+            );
+
+            const canSendSms = computed(() => {
+                if (!smsForm.value.type) return false;
+                if (!(smsForm.value.firstName || '').trim()) return false;
+                const phoneDigits = String(smsForm.value.phone || '').replace(/\D/g, '');
+                if (phoneDigits.length < 10) return false;
+                if (smsForm.value.type === 'confirmation') {
+                    if (!smsForm.value.confDate || !smsForm.value.confTime || !smsForm.value.confService) return false;
+                }
+                if (smsForm.value.type === 'call_detailer' && !activeLead.value?.client_call_token) return false;
+                if (!(smsForm.value.preview || '').trim()) return false;
+                return true;
+            });
+
+            const prefillSmsFromLead = (lead) => {
+                const fullName = String(lead.customer_name || '').trim();
+                const firstName = fullName && fullName !== 'N/A' ? fullName.split(/\s+/)[0] : '';
+                const vehicleParts = [lead.vehicle_year, lead.vehicle_make, lead.vehicle_model]
+                    .map(v => (v ? String(v).trim() : ''))
+                    .filter(v => v && v !== 'N/A');
+
+                const rawService = String(lead.service_level || '').trim();
+                const matchedService = SMS_SERVICE_OPTIONS.find(
+                    opt => opt.toLowerCase() === rawService.toLowerCase()
+                );
+                const resolvedService = matchedService || (rawService && rawService !== 'N/A' ? rawService : '');
+
+                const vehicleTextLower = `${vehicleParts.join(' ')} ${lead.deal_name || ''}`.toLowerCase();
+                let guessedVehicleType = '';
+                if (/\b(truck|f-?150|f-?250|silverado|sierra|ram|tacoma|tundra|ranger|colorado|pickup)\b/.test(vehicleTextLower)) {
+                    guessedVehicleType = 'Truck';
+                } else if (/\b(suv|tahoe|suburban|yukon|escalade|explorer|expedition|4runner|highlander|rav4|cr-?v|pilot|cherokee|wrangler|rogue|equinox|traverse)\b/.test(vehicleTextLower)) {
+                    guessedVehicleType = 'SUV';
+                } else if (/\b(car|sedan|coupe|civic|accord|camry|corolla|altima|malibu|mustang|charger|challenger|model\s*3)\b/.test(vehicleTextLower)) {
+                    guessedVehicleType = 'Car';
+                }
+
+                smsForm.value = {
+                    type: '',
+                    firstName,
+                    phone: lead.customer_phone && lead.customer_phone !== 'N/A' ? lead.customer_phone : '',
+                    vehicleInfo: vehicleParts.join(' '),
+                    confDate: toInputDate(lead.appointment_date),
+                    confTime: to24HourTime(lead.appointment_time),
+                    confService: resolvedService,
+                    leadServiceOption: resolvedService,
+                    confVehicleType: guessedVehicleType,
+                    preview: '',
+                    isSending: false,
+                    statusMessage: '',
+                    statusError: false
+                };
+            };
+
+            const sendClientSms = async () => {
+                if (!canSendSms.value || smsForm.value.isSending) return;
+
+                const formattedPhone = formatPhone(smsForm.value.phone);
+                const messageToSend = smsForm.value.preview;
+
+                smsForm.value.isSending = true;
+                smsForm.value.statusMessage = '';
+                smsForm.value.statusError = false;
+
+                try {
+                    if (smsForm.value.type === 'call_detailer') {
+                        const res = await fetch(`${API_BASE_URL}/admin/leads/${activeLead.value.id}/send-call-detailer-sms`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${apiKey.value}`,
+                                'X-Admin-API-Key': apiKey.value,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ message_body: messageToSend })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            if (data.client_call_token) {
+                                activeLead.value.client_call_token = data.client_call_token;
+                                const orig = leads.value.find(l => l.id === activeLead.value.id);
+                                if (orig) orig.client_call_token = data.client_call_token;
+                            }
+                            smsForm.value.statusMessage = `✅ ${data.message || 'Call Your Detailer text sent!'}`;
+                            smsForm.value.statusError = false;
+                        } else {
+                            smsForm.value.statusMessage = `❌ ${data.message || 'Failed to send Call Your Detailer text.'}`;
+                            smsForm.value.statusError = true;
+                        }
+                        return;
+                    }
+
+                    const response = await fetch(SMS_DISPATCH_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            to: formattedPhone,
+                            message_body: messageToSend
+                        })
+                    });
+
+                    if (response.ok) {
+                        smsForm.value.statusMessage = `✅ Message sent successfully to ${formattedPhone}!`;
+                        smsForm.value.statusError = false;
+                    } else {
+                        throw new Error('Failed to send');
+                    }
+                } catch (e) {
+                    console.error('Error sending SMS:', e);
+                    smsForm.value.statusMessage = '❌ Error sending message. Please try again.';
+                    smsForm.value.statusError = true;
+                } finally {
+                    smsForm.value.isSending = false;
+                }
+            };
+
+            const getActiveTips = (lead) => {
+                if (!lead) return 0;
+                const parsed = extractPayAndTips(lead.pay);
+                return parsed.tips || 0;
+            };
+
+            const getActiveAcceptedBase = (lead) => {
+                if (!lead) return 0;
+                if (lead.accepted_pay_rate !== null && lead.accepted_pay_rate !== undefined && lead.accepted_pay_rate !== '' && parseFloat(lead.accepted_pay_rate) > 0) {
+                    return parseFloat(lead.accepted_pay_rate);
+                }
+                const parsed = extractPayAndTips(lead.pay);
+                return parsed.exp > 0 ? parsed.exp : (parseFloat(lead.contractor_expense) || 0);
+            };
+
+            // Contractor Pay = Accepted Rate + Tips/Other amounts in Legacy Pay Text
+            const getTotalContractorPay = (lead) => {
+                if (!lead) return 0;
+                return getActiveAcceptedBase(lead) + getActiveTips(lead);
+            };
+
+            const getEffectiveStatus = (lead) => {
+                if (lead.status === 'voided') return 'voided'; 
+                if (!lead.contractor_id_field || lead.contractor_id_field === '') return 'unassigned';
+                try {
+                    const apptDateStr = lead.appointment_date; 
+                    const apptTimeStr = lead.appointment_time; 
+                    if (!apptDateStr || !apptTimeStr) return 'accepted';
+
+                    const match = String(apptTimeStr).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);
+                    if (!match) return 'accepted';
+                    let hours = parseInt(match[1], 10);
+                    const minutes = parseInt(match[2], 10);
+                    const suffix = match[3] ? match[3].toUpperCase() : null;
+                    if (suffix === 'PM' && hours < 12) hours += 12;
+                    if (suffix === 'AM' && hours === 12) hours = 0;
+
+                    const dateParts = String(apptDateStr).split('-');
+                    const apptTimeValue = new Date(dateParts[0], dateParts[1]-1, dateParts[2], hours, minutes).getTime();
+                    
+                    const formatter = new Intl.DateTimeFormat('en-US', {
+                        timeZone: 'America/Chicago',
+                        year: 'numeric', month: 'numeric', day: 'numeric',
+                        hour: 'numeric', minute: 'numeric', second: 'numeric',
+                        hour12: false
+                    });
+                    
+                    const chicagoParts = formatter.formatToParts(new Date());
+                    const cYear = parseInt(chicagoParts.find(p => p.type === 'year').value, 10);
+                    const cMonth = parseInt(chicagoParts.find(p => p.type === 'month').value, 10);
+                    const cDay = parseInt(chicagoParts.find(p => p.type === 'day').value, 10);
+                    const cHour = parseInt(chicagoParts.find(p => p.type === 'hour').value, 10);
+                    const cMinute = parseInt(chicagoParts.find(p => p.type === 'minute').value, 10);
+                    
+                    const nowChicagoValue = new Date(cYear, cMonth - 1, cDay, cHour, cMinute).getTime();
+                    const completionThresholdValue = apptTimeValue + (5 * 60 * 60 * 1000);
+                    
+                    if (nowChicagoValue > completionThresholdValue) return 'completed';
+                    return 'accepted';
+                } catch (e) { 
+                    return 'accepted'; 
+                }
+            };
+
+            const getStatusBadgeClass = (lead) => {
+                const status = getEffectiveStatus(lead);
+                const b = "px-2 py-1 text-[9px] font-black rounded uppercase tracking-widest border-2 ";
+                if (status === 'voided') return b + "bg-red-50 text-red-600 border-red-200";
+                if (status === 'unassigned') return b + "bg-yellow-50 text-yellow-600 border-yellow-200";
+                if (status === 'accepted') return b + "bg-blue-50 text-blue-600 border-blue-200";
+                if (status === 'completed') return b + "bg-purple-50 text-purple-600 border-purple-200";
+                return b + "bg-gray-50 text-gray-400 border-gray-200";
+            };
+
+            const getContractorName = (email) => {
+                if (!email) return 'Unassigned';
+                const c = contractors.value.find(u => u.email === email);
+                if (c) {
+                    const fullName = `${c.first_name || ''} ${c.last_name || ''}`.trim();
+                    return fullName !== '' ? fullName : email.split('@')[0];
+                }
+                return email.split('@')[0];
+            };
+
+            const login = async () => {
+                isLoading.value = true; error.value = '';
+                try {
+                    const h = { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value };
+                    const res = await fetch(`${API_BASE_URL}/admin/leads`, { headers: h });
+                    if (res.ok) {
+                        leads.value = await res.json();
+                        isLoggedIn.value = true;
+                        localStorage.setItem('crmApiKey', apiKey.value);
+                        
+                        const cRes = await fetch(`${ADMIN_API_BASE_URL}/admin/users`, { headers: h });
+                        if (cRes.ok) contractors.value = await cRes.json();
+                    } else { error.value = 'Invalid Key'; }
+                } catch (e) { error.value = 'Server Error'; }
+                isLoading.value = false;
+            };
+
+            const fetchQaReportForJob = async (jobId) => {
+                isFetchingQa.value = true;
+                activeQaReport.value = null;
+                try {
+                    const res = await fetch(`${QA_SERVER_URL}/admin/reports`, {
+                        headers: { 'Authorization': `Bearer ${QA_ADMIN_PASSWORD}` }
+                    });
+                    if (res.ok) {
+                        const reports = await res.json();
+                        const match = reports.find(r => String(r.jobId) === String(jobId));
+                        if (match) {
+                            activeQaReport.value = match;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Could not fetch QA reports:", e);
+                }
+                isFetchingQa.value = false;
+            };
+
+            const revokeMaskedAudioUrls = () => {
+                activeMaskedLogs.value.forEach(log => {
+                    if (log._audioUrl) {
+                        URL.revokeObjectURL(log._audioUrl);
+                    }
+                });
+            };
+
+            const fetchMaskedLogsForJob = async (jobId) => {
+                revokeMaskedAudioUrls();
+                isFetchingMaskedLogs.value = true;
+                activeMaskedLogs.value = [];
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${jobId}/masked-logs`, {
+                        headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value }
+                    });
+                    if (res.ok) {
+                        const logs = await res.json();
+                        activeMaskedLogs.value = logs.map(l => ({
+                            ...l,
+                            _audioUrl: null,
+                            _loadingAudio: false,
+                            _audioError: ''
+                        }));
+                    }
+                } catch (e) {
+                    console.error("Could not fetch masked logs:", e);
+                }
+                isFetchingMaskedLogs.value = false;
+            };
+
+            const loadAndPlayRecording = async (log) => {
+                if (!log.recording_sid || log._audioUrl) return;
+                log._loadingAudio = true;
+                log._audioError = '';
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/recordings/${encodeURIComponent(log.recording_sid)}`, {
+                        headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value }
+                    });
+                    if (!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        log._audioError = errData.message || 'Recording could not be loaded.';
+                    } else {
+                        const blob = await res.blob();
+                        log._audioUrl = URL.createObjectURL(blob);
+                    }
+                } catch (e) {
+                    log._audioError = 'Network error loading recording.';
+                }
+                log._loadingAudio = false;
+            };
+
+            const formatLogTimestamp = (ts) => {
+                if (!ts) return '';
+                try {
+                    const d = new Date(ts);
+                    if (isNaN(d.getTime())) return ts;
+                    return d.toLocaleString('en-US', {
+                        timeZone: 'America/Chicago',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit'
+                    }) + ' CT';
+                } catch (e) {
+                    return ts;
+                }
+            };
+
+            const formatDuration = (sec) => {
+                const s = parseInt(sec, 10);
+                if (isNaN(s)) return '';
+                const mins = Math.floor(s / 60);
+                const rem = s % 60;
+                return mins > 0 ? `${mins}m ${rem}s` : `${rem}s`;
+            };
+
+            const closeModal = () => {
+                revokeMaskedAudioUrls();
+                showModal.value = false;
+            };
+
+            const editLead = (lead) => {
+                activeLead.value = JSON.parse(JSON.stringify(lead));
+                activeLead.value.display_date = formatDateForDisplay(lead.appointment_date);
+                activeLead.value._confirmDelete = false;
+                activeLead.value._error = '';
+                activeLead.value._isCalling = false;
+                activeLead.value._callSuccess = false;
+                activeLead.value._isSendingCallSms = false;
+                activeLead.value._callSmsSuccess = false;
+                activeLead.value._copiedCallLink = false;
+                if (!activeLead.value.service_cost) activeLead.value.service_cost = extractPrice(lead.deal_name);
+                if (!activeLead.value.contractor_expense) activeLead.value.contractor_expense = extractPrice(lead.pay);
+
+                prefillSmsFromLead(lead);
+                
+                fetchQaReportForJob(lead.id);
+                fetchMaskedLogsForJob(lead.id);
+
+                showModal.value = true;
+                setTimeout(() => {
+                    const inp = document.getElementById('autocomplete-address');
+                    if (inp && window.google && window.google.maps && window.google.maps.places) {
+                        const auto = new google.maps.places.Autocomplete(inp);
+                        auto.addListener('place_changed', () => {
+                            const p = auto.getPlace();
+                            if (p.formatted_address) activeLead.value.customer_address = p.formatted_address;
+                        });
+                    }
+                }, 300);
+            };
+
+            const saveLead = async () => {
+                if (activeLead.value.display_date) activeLead.value.appointment_date = formatDateForDB(activeLead.value.display_date);
+                activeLead.value.appointment_time = formatTime(activeLead.value.appointment_time);
+                activeLead.value.customer_phone = formatPhone(activeLead.value.customer_phone);
+                const parsedPay = extractPayAndTips(activeLead.value.pay);
+                if (parsedPay.exp > 0) {
+                    activeLead.value.contractor_expense = parsedPay.exp;
+                }
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${activeLead.value.id}`, {
+                        method: 'PUT',
+                        headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value, 'Content-Type': 'application/json' },
+                        body: JSON.stringify(activeLead.value)
+                    });
+                    if (res.ok) { closeModal(); login(); }
+                    else { activeLead.value._error = 'Failed to save changes.'; }
+                } catch (e) { activeLead.value._error = 'Network error while saving.'; }
+            };
+
+            const triggerManualCall = async (leadId) => {
+                activeLead.value._isCalling = true;
+                activeLead.value._callSuccess = false;
+                activeLead.value._error = '';
+
+                const originalLead = leads.value.find(l => l.id === leadId);
+                if (originalLead && originalLead.contractor_id_field !== activeLead.value.contractor_id_field) {
+                     activeLead.value._error = 'Please save the new assigned contractor first before calling.';
+                     activeLead.value._isCalling = false;
+                     return;
+                }
+
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${leadId}/trigger-call`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value }
+                    });
+                    if (res.ok) {
+                        activeLead.value._callSuccess = true;
+                        setTimeout(() => {
+                            if (activeLead.value.id === leadId) activeLead.value._callSuccess = false;
+                        }, 3000);
+                    } else {
+                        const data = await res.json();
+                        activeLead.value._error = data.message || 'Failed to trigger call.';
+                    }
+                } catch (e) {
+                    activeLead.value._error = 'Network error while triggering manual call.';
+                } finally {
+                    activeLead.value._isCalling = false;
+                }
+            };
+
+            const sendCallDetailerSms = async (leadId) => {
+                activeLead.value._isSendingCallSms = true;
+                activeLead.value._callSmsSuccess = false;
+                activeLead.value._error = '';
+
+                const originalLead = leads.value.find(l => l.id === leadId);
+                if (originalLead && (
+                    originalLead.contractor_id_field !== activeLead.value.contractor_id_field ||
+                    originalLead.status !== activeLead.value.status
+                )) {
+                    activeLead.value._error = 'Please save your contractor/status changes first before sending the Call Your Detailer text.';
+                    activeLead.value._isSendingCallSms = false;
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${leadId}/send-call-detailer-sms`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${apiKey.value}`,
+                            'X-Admin-API-Key': apiKey.value,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({})
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                        if (data.client_call_token) {
+                            activeLead.value.client_call_token = data.client_call_token;
+                            if (originalLead) originalLead.client_call_token = data.client_call_token;
+                        }
+                        activeLead.value._callSmsSuccess = true;
+                        setTimeout(() => {
+                            if (activeLead.value.id === leadId) activeLead.value._callSmsSuccess = false;
+                        }, 3500);
+                    } else {
+                        activeLead.value._error = data.message || 'Failed to send Call Your Detailer text.';
+                    }
+                } catch (e) {
+                    activeLead.value._error = 'Network error while sending Call Your Detailer text.';
+                } finally {
+                    activeLead.value._isSendingCallSms = false;
+                }
+            };
+
+            const copyCallLink = async (token) => {
+                if (!token) return;
+                const url = `https://michieauto.com/call?id=${token}`;
+                try {
+                    await navigator.clipboard.writeText(url);
+                    activeLead.value._copiedCallLink = true;
+                    setTimeout(() => {
+                        activeLead.value._copiedCallLink = false;
+                    }, 2000);
+                } catch (e) {
+                    window.prompt('Copy Call Your Detailer link:', url);
+                }
+            };
+
+            const deleteLead = async () => {
+                if (!activeLead.value._confirmDelete) {
+                    activeLead.value._confirmDelete = true;
+                    return;
+                }
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/leads/${activeLead.value.id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value }
+                    });
+                    if (res.ok) { closeModal(); login(); }
+                    else { activeLead.value._error = 'Failed to void record.'; }
+                } catch (e) { activeLead.value._error = 'Network error while voiding.'; }
+            };
+
+            const logout = () => { localStorage.removeItem('crmApiKey'); location.reload(); };
+
+            const getQuoteImgUrl = (path) => path.startsWith('http') ? path : `${QUOTE_SERVER_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+            const getQaImgUrl = (path) => path.startsWith('http') ? path : `${QA_SERVER_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+            const openUrl = (url) => window.open(url, '_blank');
+
+            const getQaScoreClass = (score) => {
+                const s = parseFloat(score);
+                if (s >= 9.0) return 'text-green-600 border-green-500 bg-green-50';
+                if (s >= 7.5) return 'text-yellow-500 border-yellow-400 bg-yellow-50';
+                return 'text-red-600 border-red-500 bg-red-50';
+            };
+
+            const sortedFilteredLeads = computed(() => {
+                let r = leads.value.filter(l => l.status !== 'voided');
+                if (searchQuery.value) {
+                    const q = searchQuery.value.toLowerCase();
+                    r = r.filter(l => (l.customer_name||'').toLowerCase().includes(q) || (l.customer_phone||'').toLowerCase().includes(q) || (l.vehicle_make||'').toLowerCase().includes(q));
+                }
+                return r.sort((a,b) => new Date(b.appointment_date || '1970-01-01') - new Date(a.appointment_date || '1970-01-01'));
+            });
+
+            const generatedReport = computed(() => {
+                let f = leads.value.filter(l => l.status !== 'voided' && (getEffectiveStatus(l) === 'completed' || l.service_cost > 0 || extractPrice(l.pay) > 0));
+                if (reportContractor.value !== 'ALL') f = f.filter(l => l.contractor_id_field === reportContractor.value);
+                
+                const now = new Date();
+                let start = new Date();
+                if (reportTimeframe.value === '7days') start.setDate(now.getDate() - 7);
+                else if (reportTimeframe.value === '30days') start.setDate(now.getDate() - 30);
+                else if (reportTimeframe.value === '3months') start.setMonth(now.getMonth() - 3);
+                else if (reportTimeframe.value === 'custom') start = new Date(reportCustomStart.value || '1970-01-01');
+                
+                f = f.filter(l => {
+                    const d = new Date(l.appointment_date);
+                    return d >= start && d <= (reportTimeframe.value === 'custom' ? new Date(reportCustomEnd.value + 'T23:59:59') : now);
+                });
+                
+                let totalRevenue = 0, totalExpense = 0, totalProfit = 0;
+                let totalTips = 0, totalBaseRev = 0;
+                
+                const rows = f.map(l => {
+                    const tips = getActiveTips(l);
+                    const acceptedBase = getActiveAcceptedBase(l);
+                    const laborCost = getTotalContractorPay(l); // Accepted Rate + Tips/Other amounts in Legacy Pay Text
+
+                    let baseRev = parseFloat(l.service_cost) || extractPrice(l.deal_name) || 0;
+                    const dealPrice = extractPrice(l.deal_name);
+                    
+                    // Prioritize dealPrice over total cost if total cost includes tips by mistake
+                    if (dealPrice > 0 && baseRev === dealPrice + tips) baseRev = dealPrice;
+                    
+                    const totalRev = baseRev + tips;
+                    // Standard net profit calculation
+                    const netProfit = (totalRev * 0.80) - laborCost - 80;
+
+                    totalRevenue += totalRev;
+                    totalBaseRev += baseRev;
+                    totalExpense += laborCost;
+                    totalTips += tips;
+                    totalProfit += netProfit;
+
+                    return { ...l, revenue: totalRev, baseRev, acceptedBase, expense: laborCost, tips, profit: netProfit };
+                });
+
+                rows.sort((a,b) => new Date(b.appointment_date || '1970-01-01') - new Date(a.appointment_date || '1970-01-01'));
+
+                return { 
+                    rows, 
+                    jobCount: rows.length, 
+                    totalRevenue, 
+                    totalExpense, 
+                    totalTips,
+                    totalBaseRev,
+                    totalProfit, 
+                    avgTicketBeforeTips: rows.length ? (totalBaseRev / rows.length) : 0 
+                };
+            });
+
+            const exportReportPDF = () => {
+                if (!window.jspdf || !window.jspdf.jsPDF) {
+                    alert('PDF export library is still loading. Please try again in a moment.');
+                    return;
+                }
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'letter' });
+                const report = generatedReport.value;
+
+                let timeframeLabel = 'Last 30 Days';
+                if (reportTimeframe.value === '7days') timeframeLabel = 'Last 7 Days';
+                else if (reportTimeframe.value === '30days') timeframeLabel = 'Last 30 Days';
+                else if (reportTimeframe.value === '3months') timeframeLabel = 'Last 3 Months';
+                else if (reportTimeframe.value === 'custom') {
+                    const startStr = reportCustomStart.value ? formatDateForDisplay(reportCustomStart.value) : 'Start';
+                    const endStr = reportCustomEnd.value ? formatDateForDisplay(reportCustomEnd.value) : 'Present';
+                    timeframeLabel = `Custom (${startStr} - ${endStr})`;
+                }
+
+                const contractorLabel = reportContractor.value === 'ALL'
+                    ? 'All Staff'
+                    : getContractorName(reportContractor.value);
+
+                const exportedAt = new Date().toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit'
+                });
+
+                // Header
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(16);
+                doc.setTextColor(31, 41, 55);
+                doc.text('MichieCRM — Financial Report', 36, 40);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9);
+                doc.setTextColor(107, 114, 128);
+                doc.text(`Timeframe: ${timeframeLabel}   |   Contractor: ${contractorLabel}   |   Generated: ${exportedAt}`, 36, 56);
+
+                // Summary Cards Table
+                const formattedNetProfit = `${report.totalProfit < 0 ? '-' : ''}$${Math.abs(report.totalProfit).toFixed(2)}`;
+                doc.autoTable({
+                    startY: 68,
+                    margin: { left: 36, right: 36 },
+                    head: [['Total Jobs', 'Avg Ticket (Pre-Tip)', 'Total Tips / Extra', 'Total Labor Cost', 'Net Profit']],
+                    body: [[
+                        String(report.jobCount),
+                        `$${report.avgTicketBeforeTips.toFixed(2)}`,
+                        `$${report.totalTips.toFixed(2)}`,
+                        `$${report.totalExpense.toFixed(2)}`,
+                        formattedNetProfit
+                    ]],
+                    theme: 'grid',
+                    headStyles: {
+                        fillColor: [243, 244, 246],
+                        textColor: [107, 114, 128],
+                        fontSize: 8,
+                        fontStyle: 'bold',
+                        halign: 'center'
+                    },
+                    bodyStyles: {
+                        fontSize: 11,
+                        fontStyle: 'bold',
+                        textColor: [31, 41, 55],
+                        halign: 'center',
+                        cellPadding: 8
+                    },
+                    didParseCell: (data) => {
+                        if (data.section === 'body' && data.column.index === 4) {
+                            data.cell.styles.textColor = report.totalProfit >= 0 ? [22, 163, 74] : [220, 38, 38];
+                        }
+                    }
+                });
+
+                // Job Breakdown Table
+                const totalAcceptedBase = report.rows.reduce((sum, r) => sum + r.acceptedBase, 0);
+                const tableBody = report.rows.map(row => [
+                    formatDateForDisplay(row.appointment_date) || 'N/A',
+                    row.customer_name || 'N/A',
+                    row.customer_phone || 'N/A',
+                    getContractorName(row.contractor_id_field),
+                    `$${row.baseRev.toFixed(2)}`,
+                    `$${row.acceptedBase.toFixed(2)}`,
+                    `$${row.tips.toFixed(2)}`,
+                    `-$${row.expense.toFixed(2)}`,
+                    `${row.profit < 0 ? '-' : ''}$${Math.abs(row.profit).toFixed(2)}`
+                ]);
+
+                const tableFoot = [[
+                    'TOTAL',
+                    `${report.jobCount} Jobs`,
+                    '',
+                    '',
+                    `$${report.totalBaseRev.toFixed(2)}`,
+                    `$${totalAcceptedBase.toFixed(2)}`,
+                    `$${report.totalTips.toFixed(2)}`,
+                    `-$${report.totalExpense.toFixed(2)}`,
+                    formattedNetProfit
+                ]];
+
+                doc.autoTable({
+                    startY: doc.lastAutoTable.finalY + 14,
+                    margin: { left: 36, right: 36, bottom: 36 },
+                    head: [['Date', 'Customer', 'Phone', 'Staff', 'Base Price', 'Accepted Rate', 'Tips / Extra', 'Contractor Pay', 'Net Profit']],
+                    body: tableBody,
+                    foot: tableFoot,
+                    showFoot: 'lastPage',
+                    theme: 'striped',
+                    styles: {
+                        font: 'helvetica',
+                        fontSize: 8,
+                        cellPadding: 5,
+                        textColor: [31, 41, 55]
+                    },
+                    headStyles: {
+                        fillColor: [31, 41, 55],
+                        textColor: [255, 255, 255],
+                        fontSize: 8,
+                        fontStyle: 'bold'
+                    },
+                    footStyles: {
+                        fillColor: [243, 244, 246],
+                        textColor: [17, 24, 39],
+                        fontSize: 8,
+                        fontStyle: 'bold'
+                    },
+                    columnStyles: {
+                        0: { cellWidth: 64 },
+                        1: { cellWidth: 105 },
+                        2: { cellWidth: 92 },
+                        3: { cellWidth: 95 },
+                        4: { cellWidth: 70, halign: 'right' },
+                        5: { cellWidth: 76, halign: 'right' },
+                        6: { cellWidth: 70, halign: 'right' },
+                        7: { cellWidth: 78, halign: 'right' },
+                        8: { cellWidth: 70, halign: 'right', fontStyle: 'bold' }
+                    },
+                    didParseCell: (data) => {
+                        if ((data.section === 'head' || data.section === 'foot') && data.column.index >= 4) {
+                            data.cell.styles.halign = 'right';
+                        }
+                        if (data.section === 'body') {
+                            if (data.column.index === 5) data.cell.styles.textColor = [37, 99, 235];
+                            if (data.column.index === 6) data.cell.styles.textColor = [249, 115, 22];
+                            if (data.column.index === 7) data.cell.styles.textColor = [239, 68, 68];
+                            if (data.column.index === 8) {
+                                const rowObj = report.rows[data.row.index];
+                                if (rowObj) {
+                                    data.cell.styles.textColor = rowObj.profit >= 0 ? [22, 163, 74] : [239, 68, 68];
+                                }
+                            }
+                        }
+                        if (data.section === 'foot') {
+                            if (data.column.index === 7) data.cell.styles.textColor = [239, 68, 68];
+                            if (data.column.index === 8) {
+                                data.cell.styles.textColor = report.totalProfit >= 0 ? [22, 163, 74] : [220, 38, 38];
+                            }
+                        }
+                    },
+                    didDrawPage: (data) => {
+                        const pageCount = doc.internal.getNumberOfPages();
+                        doc.setFontSize(8);
+                        doc.setTextColor(156, 163, 175);
+                        doc.text(
+                            `Page ${data.pageNumber} of ${pageCount}`,
+                            doc.internal.pageSize.getWidth() - 36,
+                            doc.internal.pageSize.getHeight() - 18,
+                            { align: 'right' }
+                        );
+                    }
+                });
+
+                const dateStamp = new Date().toISOString().slice(0, 10);
+                doc.save(`MichieCRM_Report_${reportTimeframe.value}_${dateStamp}.pdf`);
+            };
+
+            onMounted(() => { if (apiKey.value) login(); });
+
+            return { 
+                apiKey, isLoggedIn, isLoading, error, leads, contractors, searchQuery, sortedFilteredLeads, 
+                currentTab, showModal, activeLead, reportTimeframe, reportCustomStart, reportCustomEnd, reportContractor, generatedReport, exportReportPDF,
+                isFetchingQa, activeQaReport, getQuoteImgUrl, getQaImgUrl, openUrl, getQaScoreClass,
+                isFetchingMaskedLogs, activeMaskedLogs, fetchMaskedLogsForJob, loadAndPlayRecording, formatLogTimestamp, formatDuration, closeModal,
+                getActiveTips, getActiveAcceptedBase, getTotalContractorPay,
+                smsForm, smsServiceOptions, canSendSms, refreshSmsPreview, sendClientSms,
+                login, logout, editLead, saveLead, deleteLead, triggerManualCall, sendCallDetailerSms, copyCallLink,
+                getContractorName, formatDateForDisplay, formatTime, getEffectiveStatus, getStatusBadgeClass
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
