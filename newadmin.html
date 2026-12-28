@@ -1399,7 +1399,14 @@
             };
 
             const sortedFilteredLeads = computed(() => {
-                let r = leads.value.filter(l => l.status !== 'voided');
+                let r = leads.value.filter(l => {
+                    if (l.status === 'voided') return false;
+                    const apptTime = String(l.appointment_time || '').trim().toUpperCase();
+                    const apptDate = String(l.appointment_date || '').trim().toUpperCase();
+                    const hasTime = apptTime !== '' && apptTime !== 'N/A';
+                    const hasDate = apptDate !== '' && apptDate !== 'N/A';
+                    return hasTime || hasDate;
+                });
                 if (searchQuery.value) {
                     const q = searchQuery.value.toLowerCase();
                     r = r.filter(l => (l.customer_name||'').toLowerCase().includes(q) || (l.customer_phone||'').toLowerCase().includes(q) || (l.vehicle_make||'').toLowerCase().includes(q));
