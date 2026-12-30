@@ -7,8 +7,12 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+    <!-- Leaflet Map for Live Contractor Tracker -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
-    <!-- Updated Google Places API to use a callback like Interior(1).html -->
+    <!-- Google Places API -->
     <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCDfR7Vv_UgVUyhzdv6CmESubuV1MwufIw&libraries=places&callback=initGoogleMaps"></script>
     
     <style>
@@ -48,12 +52,19 @@
         }
         .custom-input:disabled { background-color: #e5e7eb; cursor: not-allowed; }
         
-        /* AutoComplete Dropdown Fix for Modals */
         .pac-container { z-index: 2000 !important; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); font-family: 'Inter', sans-serif;}
 
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; text-align: left; }
         th { background: #f8fafc; font-size: 0.85em; text-transform: uppercase; color: #64748b; font-weight: 700; }
+
+        #tracker-map {
+            height: 520px;
+            width: 100%;
+            border-radius: 1rem;
+            border: 1px solid #cbd5e1;
+            z-index: 1;
+        }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen">
@@ -80,7 +91,7 @@
             <header class="bg-slate-900 text-white p-6 sm:px-10 flex flex-col md:flex-row justify-between items-center gap-4">
                 <div>
                     <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Michie Operations Center</h1>
-                    <p class="text-slate-400 font-medium text-sm mt-1">Calendar, Dispatch, Timeclock &amp; Contractors</p>
+                    <p class="text-slate-400 font-medium text-sm mt-1">Calendar, Dispatch, Tracker &amp; Contractors</p>
                 </div>
                 <button @click="logoutAdmin" class="bg-slate-800 hover:bg-rose-600 text-white font-bold py-2.5 px-6 rounded-xl transition duration-300 shadow">
                     Logout
@@ -90,6 +101,7 @@
             <div class="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-6 scrollbar-hide">
                 <button @click="activeMainTab = 'calendar'" :class="['master-tab whitespace-nowrap', { 'active': activeMainTab === 'calendar' }]">Master Calendar</button>
                 <button @click="activeMainTab = 'contractors'" :class="['master-tab whitespace-nowrap', { 'active': activeMainTab === 'contractors' }]">Contractor Database</button>
+                <button @click="openTrackerTab" :class="['master-tab whitespace-nowrap', { 'active': activeMainTab === 'tracker' }]">Contractor Tracker</button>
                 <button @click="activeMainTab = 'timeclock'; fetchTimeclockData()" :class="['master-tab whitespace-nowrap', { 'active': activeMainTab === 'timeclock' }]">Live Timeclock</button>
                 <button @click="activeMainTab = 'checker'" :class="['master-tab whitespace-nowrap', { 'active': activeMainTab === 'checker' }]">Radius Diagnostics Tool</button>
             </div>
@@ -304,7 +316,7 @@
                                             </span>
                                             <span v-else-if="traccarMap[contractor.email]?.live?.seconds_ago != null"
                                                   class="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
-                                                STALE ({{ traccarMap[contractor.email].live.seconds_ago }}s ago)
+                                                STALE ({{ formatAgo(traccarMap[contractor.email].live.seconds_ago) }})
                                             </span>
                                             <span v-else
                                                   class="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
@@ -364,7 +376,111 @@
                     </div>
                 </div>
 
-                <!-- TAB 3: LIVE TIMECLOCK MONITOR -->
+                <!-- TAB 3: CONTRACTOR TRACKER (LIVE MAP) -->
+                <div v-show="activeMainTab === 'tracker'" class="space-y-6 animate-fade-in">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                                Contractor Live Map
+                                <span v-if="trackerAutoRefresh" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">Auto-refresh 10s</span>
+                            </h2>
+                            <p class="text-sm text-slate-500 mt-0.5">
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>Clocked In &nbsp;
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mr-1"></span>Live GPS &nbsp;
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-400 mr-1"></span>Stale / Offline
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button @click="trackerFilter = 'all'; renderTrackerMap(true)"
+                                    :class="['px-3 py-1.5 rounded-lg text-xs font-bold border transition', trackerFilter === 'all' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200']">
+                                All ({{ trackerItems.length }})
+                            </button>
+                            <button @click="trackerFilter = 'live'; renderTrackerMap(true)"
+                                    :class="['px-3 py-1.5 rounded-lg text-xs font-bold border transition', trackerFilter === 'live' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200']">
+                                Live ({{ trackerItems.filter(i => i.is_live).length }})
+                            </button>
+                            <button @click="trackerFilter = 'clocked_in'; renderTrackerMap(true)"
+                                    :class="['px-3 py-1.5 rounded-lg text-xs font-bold border transition', trackerFilter === 'clocked_in' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200']">
+                                Clocked In ({{ trackerItems.filter(i => i.activeShift).length }})
+                            </button>
+                            <button @click="fitAllTrackerPins"
+                                    class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold py-1.5 px-3 rounded-lg text-xs transition">
+                                Fit All Pins
+                            </button>
+                            <button @click="refreshTrackerNow" :disabled="isRefreshingTracker"
+                                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-4 rounded-lg text-xs shadow-sm transition disabled:opacity-50">
+                                {{ isRefreshingTracker ? 'Refreshing...' : 'Refresh Now' }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-if="trackerLastUpdated" class="text-xs text-slate-400">
+                        Last updated: {{ trackerLastUpdated }}
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Live Map -->
+                        <div class="lg:col-span-2">
+                            <div id="tracker-map"></div>
+                        </div>
+
+                        <!-- Contractor Sidebar List -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 max-h-[520px] overflow-y-auto space-y-3">
+                            <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wide mb-2">Tracked Detailers ({{ filteredTrackerItems.length }})</h3>
+
+                            <div v-if="filteredTrackerItems.length === 0" class="text-sm text-slate-500 italic py-6 text-center">
+                                No contractors match this filter.
+                            </div>
+
+                            <div v-for="item in filteredTrackerItems" :key="item.email"
+                                 @click="focusTrackerContractor(item)"
+                                 class="bg-white border rounded-xl p-3.5 shadow-sm cursor-pointer transition hover:border-blue-400"
+                                 :class="selectedTrackerEmail === item.email ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200'">
+                                <div class="flex justify-between items-start gap-2">
+                                    <div>
+                                        <div class="font-bold text-slate-900 text-sm">{{ item.name }}</div>
+                                        <div class="text-[11px] text-slate-500">{{ item.email }}</div>
+                                    </div>
+                                    <span v-if="item.activeShift" class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                        CLOCKED IN
+                                    </span>
+                                    <span v-else-if="item.is_live" class="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                        LIVE
+                                    </span>
+                                    <span v-else-if="item.hasCoords" class="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                        STALE
+                                    </span>
+                                    <span v-else class="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                        NO GPS
+                                    </span>
+                                </div>
+
+                                <div v-if="item.activeShift" class="mt-2 bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-xs text-emerald-900">
+                                    <div class="font-bold">Job #{{ item.activeShift.lead_id }} • {{ item.activeShift.customer_name }}</div>
+                                    <div class="text-[11px] text-emerald-700 truncate">{{ item.activeShift.job_address }}</div>
+                                    <div class="text-[11px] font-semibold mt-0.5">
+                                        Distance: {{ item.activeShift.current_distance_meters != null ? Math.round(item.activeShift.current_distance_meters) + 'm' : '?' }} / {{ Math.round(item.activeShift.geofence_radius_meters) }}m
+                                    </div>
+                                </div>
+
+                                <div class="mt-2 flex flex-wrap justify-between items-center text-[11px] text-slate-500 gap-1">
+                                    <span>Last ping: <strong>{{ item.seconds_ago != null ? formatAgo(item.seconds_ago) : 'Never' }}</strong></span>
+                                    <span>Batt: <strong>{{ item.batt != null ? item.batt + '%' : '?' }}</strong> • Acc: <strong>{{ item.acc != null ? Math.round(item.acc) + 'm' : '?' }}</strong></span>
+                                </div>
+
+                                <div v-if="item.hasCoords" class="mt-2 pt-2 border-t border-slate-100 flex justify-between items-center">
+                                    <span class="font-mono text-[10px] text-slate-400">{{ item.lat.toFixed(5) }}, {{ item.lng.toFixed(5) }}</span>
+                                    <a :href="'https://www.google.com/maps?q=' + item.lat + ',' + item.lng" target="_blank" @click.stop
+                                       class="text-[11px] font-bold text-blue-600 hover:underline">
+                                        Google Maps &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: LIVE TIMECLOCK MONITOR -->
                 <div v-show="activeMainTab === 'timeclock'" class="space-y-8 animate-fade-in">
                     <div class="flex justify-between items-center border-b border-slate-200 pb-4">
                         <div>
@@ -459,7 +575,7 @@
                     </div>
                 </div>
 
-                <!-- TAB 4: AVAILABILITY CHECKER -->
+                <!-- TAB 5: AVAILABILITY CHECKER -->
                 <div v-show="activeMainTab === 'checker'" class="animate-fade-in">
                     <div class="bg-emerald-50 border border-emerald-200 p-8 rounded-3xl max-w-3xl mx-auto shadow-sm">
                         <div class="flex items-center mb-6">
@@ -596,7 +712,6 @@
                         </div>
                     </div>
 
-                    <!-- Radius Input for Edit -->
                     <div class="mt-4 pt-4 border-t border-gray-200">
                         <label class="block text-sm font-bold text-emerald-800 mb-2">Service Coverage Areas (Cities)</label>
                         
@@ -649,6 +764,18 @@
             window.isGoogleMapsLoaded = true;
         };
 
+        // Keep Leaflet objects outside Vue reactivity to prevent Proxy conflicts
+        let trackerMap = null;
+        let trackerLayerGroup = null;
+        let trackerMarkerByEmail = {};
+        let trackerPollTimer = null;
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
         const { createApp, ref, reactive, onMounted, computed, watch, nextTick } = Vue;
 
         const app = createApp({
@@ -662,7 +789,6 @@
                 const isLoggingIn = ref(false);
                 const loginMessage = ref('');
 
-                // Master Navigation
                 const activeMainTab = ref('calendar');
                 
                 // --- CALENDAR & CHECKER STATE ---
@@ -695,12 +821,18 @@
                 const isLoadingContractors = ref(false);
                 const contractorListMessage = ref('');
 
-                // --- TRACCAR & TIMECLOCK STATE ---
+                // --- TRACCAR, TRACKER & TIMECLOCK STATE ---
                 const traccarMap = ref({});
                 const traccarDeviceInputs = reactive({});
                 const timeclockActiveShifts = ref([]);
                 const timeclockRecentShifts = ref([]);
                 const isLoadingTimeclock = ref(false);
+
+                const trackerFilter = ref('all');
+                const selectedTrackerEmail = ref('');
+                const isRefreshingTracker = ref(false);
+                const trackerAutoRefresh = ref(true);
+                const trackerLastUpdated = ref('');
 
                 const showEditModal = ref(false);
                 const editingContractor = reactive({
@@ -727,6 +859,234 @@
                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                 const isNewEmailValid = computed(() => emailRegex.test(newContractor.email));
                 const isEditEmailValid = computed(() => emailRegex.test(editingContractor.email));
+
+                // --- COMBINED TRACKER LIST ---
+                const trackerItems = computed(() => {
+                    const activeByEmail = {};
+                    timeclockActiveShifts.value.forEach(s => {
+                        activeByEmail[s.contractor_email] = s;
+                    });
+
+                    const emails = new Set([
+                        ...contractors.value.map(c => c.email),
+                        ...Object.keys(traccarMap.value || {})
+                    ]);
+
+                    const contractorByEmail = {};
+                    contractors.value.forEach(c => { contractorByEmail[c.email] = c; });
+
+                    const list = [];
+                    emails.forEach(email => {
+                        const c = contractorByEmail[email] || {};
+                        const tc = traccarMap.value[email] || {};
+                        const live = tc.live || {};
+                        const activeShift = activeByEmail[email] || null;
+
+                        const lat = live.lat != null ? Number(live.lat) : (activeShift && activeShift.last_lat != null ? Number(activeShift.last_lat) : null);
+                        const lng = live.lng != null ? Number(live.lng) : (activeShift && activeShift.last_lng != null ? Number(activeShift.last_lng) : null);
+                        const hasCoords = lat != null && lng != null && !Number.isNaN(lat) && !Number.isNaN(lng);
+
+                        const fullName = `${c.first_name || ''} ${c.last_name || ''}`.trim() || email;
+
+                        list.push({
+                            email,
+                            name: fullName,
+                            phone: c.phone_number || '',
+                            device_id: tc.device_id || '',
+                            is_live: Boolean(live.is_live),
+                            seconds_ago: live.seconds_ago != null ? live.seconds_ago : null,
+                            lat,
+                            lng,
+                            hasCoords,
+                            acc: live.acc != null ? live.acc : null,
+                            batt: live.batt != null ? live.batt : null,
+                            activeShift
+                        });
+                    });
+
+                    // Sort: Clocked in first, then Live, then Stale with coords, then Offline
+                    list.sort((a, b) => {
+                        const score = x => (x.activeShift ? 3 : x.is_live ? 2 : x.hasCoords ? 1 : 0);
+                        const diff = score(b) - score(a);
+                        if (diff !== 0) return diff;
+                        return a.name.localeCompare(b.name);
+                    });
+
+                    return list;
+                });
+
+                const filteredTrackerItems = computed(() => {
+                    if (trackerFilter.value === 'live') return trackerItems.value.filter(i => i.is_live);
+                    if (trackerFilter.value === 'clocked_in') return trackerItems.value.filter(i => Boolean(i.activeShift));
+                    return trackerItems.value;
+                });
+
+                const formatAgo = (sec) => {
+                    if (sec == null) return 'Never';
+                    if (sec < 60) return `${sec}s ago`;
+                    const mins = Math.floor(sec / 60);
+                    if (mins < 60) return `${mins}m ago`;
+                    const hrs = Math.floor(mins / 60);
+                    return `${hrs}h ${mins % 60}m ago`;
+                };
+
+                // --- LEAFLET TRACKER MAP METHODS ---
+                const initTrackerMap = () => {
+                    if (trackerMap) return;
+                    const el = document.getElementById('tracker-map');
+                    if (!el || typeof L === 'undefined') return;
+                    trackerMap = L.map(el).setView([32.7767, -96.7970], 10);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(trackerMap);
+                    trackerLayerGroup = L.layerGroup().addTo(trackerMap);
+                };
+
+                const renderTrackerMap = (shouldFitBounds = false) => {
+                    initTrackerMap();
+                    if (!trackerMap || !trackerLayerGroup) return;
+
+                    trackerLayerGroup.clearLayers();
+                    trackerMarkerByEmail = {};
+                    const bounds = [];
+
+                    filteredTrackerItems.value.forEach(item => {
+                        // Draw job geofence if clocked in
+                        if (item.activeShift && item.activeShift.job_lat != null && item.activeShift.job_lng != null) {
+                            const jLat = Number(item.activeShift.job_lat);
+                            const jLng = Number(item.activeShift.job_lng);
+                            const rad = Number(item.activeShift.geofence_radius_meters || 150);
+
+                            L.circle([jLat, jLng], {
+                                radius: rad,
+                                color: '#10b981',
+                                fillColor: '#10b981',
+                                fillOpacity: 0.12,
+                                weight: 2
+                            }).bindPopup(
+                                `<strong>Job #${escapeHtml(item.activeShift.lead_id)}</strong><br>` +
+                                `${escapeHtml(item.activeShift.customer_name)}<br>` +
+                                `${escapeHtml(item.activeShift.job_address)}`
+                            ).addTo(trackerLayerGroup);
+
+                            bounds.push([jLat, jLng]);
+                        }
+
+                        if (!item.hasCoords) return;
+
+                        const pos = [item.lat, item.lng];
+                        bounds.push(pos);
+
+                        const color = item.activeShift ? '#10b981' : (item.is_live ? '#3b82f6' : '#94a3b8');
+                        const statusLabel = item.activeShift
+                            ? `Clocked In (Job #${escapeHtml(item.activeShift.lead_id)})`
+                            : (item.is_live ? 'Live GPS Online' : `Stale (${formatAgo(item.seconds_ago)})`);
+
+                        if (item.acc != null && item.acc > 0) {
+                            L.circle(pos, {
+                                radius: item.acc,
+                                color,
+                                weight: 1,
+                                fillOpacity: 0.08
+                            }).addTo(trackerLayerGroup);
+                        }
+
+                        const popupHtml = `
+                            <div style="min-width:190px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
+                                <div style="font-weight:700;font-size:14px;color:#0f172a;">${escapeHtml(item.name)}</div>
+                                <div style="color:#64748b;margin-bottom:6px;">${escapeHtml(item.email)}</div>
+                                <div><strong>Status:</strong> ${statusLabel}</div>
+                                <div><strong>Last Ping:</strong> ${escapeHtml(formatAgo(item.seconds_ago))}</div>
+                                <div><strong>Battery:</strong> ${item.batt != null ? item.batt + '%' : '?'} | <strong>Acc:</strong> ${item.acc != null ? Math.round(item.acc) + 'm' : '?'}</div>
+                                ${item.phone ? `<div><strong>Phone:</strong> <a href="tel:${escapeHtml(item.phone)}" style="color:#2563eb;">${escapeHtml(item.phone)}</a></div>` : ''}
+                                <div style="margin-top:6px;">
+                                    <a href="https://www.google.com/maps?q=${item.lat},${item.lng}" target="_blank" style="color:#2563eb;font-weight:700;">Open in Google Maps &rarr;</a>
+                                </div>
+                            </div>
+                        `;
+
+                        const marker = L.circleMarker(pos, {
+                            radius: 10,
+                            color: '#ffffff',
+                            weight: 3,
+                            fillColor: color,
+                            fillOpacity: 1
+                        })
+                        .bindTooltip(escapeHtml(item.name), { direction: 'top', offset: [0, -8] })
+                        .bindPopup(popupHtml)
+                        .addTo(trackerLayerGroup);
+
+                        marker.on('click', () => {
+                            selectedTrackerEmail.value = item.email;
+                        });
+
+                        trackerMarkerByEmail[item.email] = marker;
+                    });
+
+                    if (shouldFitBounds && bounds.length > 0) {
+                        if (bounds.length === 1) {
+                            trackerMap.setView(bounds[0], 15);
+                        } else {
+                            trackerMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+                        }
+                    }
+                };
+
+                const fitAllTrackerPins = () => {
+                    renderTrackerMap(true);
+                };
+
+                const focusTrackerContractor = (item) => {
+                    selectedTrackerEmail.value = item.email;
+                    if (!item.hasCoords || !trackerMap) return;
+                    trackerMap.setView([item.lat, item.lng], 16, { animate: true });
+                    const marker = trackerMarkerByEmail[item.email];
+                    if (marker) marker.openPopup();
+                };
+
+                const refreshTrackerNow = async (shouldFit = false) => {
+                    if (!isAdminLoggedIn.value) return;
+                    isRefreshingTracker.value = true;
+                    try {
+                        await Promise.all([fetchTraccarConfigs(), fetchTimeclockData()]);
+                        trackerLastUpdated.value = new Date().toLocaleTimeString('en-US', {
+                            hour: 'numeric', minute: '2-digit', second: '2-digit'
+                        });
+                        renderTrackerMap(shouldFit);
+                    } finally {
+                        isRefreshingTracker.value = false;
+                    }
+                };
+
+                const openTrackerTab = () => {
+                    activeMainTab.value = 'tracker';
+                    nextTick(async () => {
+                        initTrackerMap();
+                        if (trackerMap) trackerMap.invalidateSize();
+                        await refreshTrackerNow(true);
+                    });
+                };
+
+                const stopTrackerPolling = () => {
+                    if (trackerPollTimer) {
+                        clearInterval(trackerPollTimer);
+                        trackerPollTimer = null;
+                    }
+                };
+
+                watch(() => activeMainTab.value, (tab) => {
+                    if (tab === 'tracker') {
+                        stopTrackerPolling();
+                        trackerPollTimer = setInterval(() => {
+                            if (trackerAutoRefresh.value && isAdminLoggedIn.value && activeMainTab.value === 'tracker') {
+                                refreshTrackerNow(false);
+                            }
+                        }, 10000);
+                    } else {
+                        stopTrackerPolling();
+                    }
+                });
 
                 // --- GLOBAL AUTH LOGIC ---
                 const loginAdmin = async () => {
@@ -756,6 +1116,7 @@
                 };
 
                 const logoutAdmin = () => {
+                    stopTrackerPolling();
                     localStorage.removeItem('masterAdminToken');
                     isAdminLoggedIn.value = false;
                     adminApiKey.value = ''; 
@@ -1244,6 +1605,8 @@
                     contractors, isLoadingContractors, contractorListMessage, fetchContractors,
                     traccarMap, traccarDeviceInputs, saveTraccarDeviceId, regenerateTraccarUrl, copyTraccarText,
                     timeclockActiveShifts, timeclockRecentShifts, isLoadingTimeclock, fetchTimeclockData,
+                    trackerFilter, selectedTrackerEmail, isRefreshingTracker, trackerAutoRefresh, trackerLastUpdated,
+                    trackerItems, filteredTrackerItems, formatAgo, openTrackerTab, refreshTrackerNow, fitAllTrackerPins, focusTrackerContractor, renderTrackerMap,
                     showEditModal, editingContractor, isUpdatingContractor, updateContractorMessage, updateContractorSuccess, openEditModal, updateContractor, isEditEmailValid, 
                     showDeleteConfirmModal, contractorToDelete, isDeletingContractor, deleteContractorMessage, deleteContractorSuccess, confirmDeleteContractor, deleteContractor,
                     showScheduleModal, isLoadingSchedule, isSavingSchedule, scheduleContractor, scheduleDays, standardSlots, openScheduleModal, saveSchedule
