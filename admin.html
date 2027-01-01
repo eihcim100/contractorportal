@@ -30,6 +30,8 @@
         .custom-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.25); }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     </style>
 </head>
@@ -63,6 +65,12 @@
                 <div class="flex bg-gray-100 p-1 rounded-xl w-full sm:w-auto">
                     <button @click="currentTab = 'leads'" :class="currentTab === 'leads' ? 'bg-white shadow text-blue-600' : 'text-gray-500'" class="flex-1 sm:flex-none px-4 py-2 rounded-lg font-bold text-sm transition">Jobs</button>
                     <button @click="currentTab = 'reports'" :class="currentTab === 'reports' ? 'bg-white shadow text-blue-600' : 'text-gray-500'" class="flex-1 sm:flex-none px-4 py-2 rounded-lg font-bold text-sm transition">Reports</button>
+                    <button @click="currentTab = 'call_notes'; fetchUnattachedRcNotes()" :class="currentTab === 'call_notes' ? 'bg-white shadow text-blue-600' : 'text-gray-500'" class="flex-1 sm:flex-none px-4 py-2 rounded-lg font-bold text-sm transition flex items-center justify-center gap-1.5">
+                        <span>Call Notes</span>
+                        <span v-if="unattachedRcNotes.length > 0" class="bg-orange-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none">
+                            {{ unattachedRcNotes.length }}
+                        </span>
+                    </button>
                 </div>
 
                 <div class="flex items-center space-x-4">
@@ -78,7 +86,7 @@
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white p-4 rounded-xl shadow-sm border">
                     <h2 class="text-lg font-black text-gray-700 uppercase tracking-wide">Jobs Database</h2>
                     <div class="relative w-full sm:w-64">
-                        <input type="text" v-model="searchQuery" placeholder="Search clients or vehicles..." class="custom-input !py-2 pl-10 text-sm">
+                        <input type="text" v-model="searchQuery" placeholder="Search clients, phones, or vehicles..." class="custom-input !py-2 pl-10 text-sm">
                         <span class="absolute left-3 top-2.5 opacity-30">🔍</span>
                     </div>
                 </div>
@@ -110,19 +118,36 @@
                                         <div class="text-[11px] font-bold text-gray-400 uppercase">{{ lead.customer_phone || 'N/A' }}</div>
                                     </td>
                                     <td class="hidden md:table-cell px-4 py-4">
-                                        <div class="text-sm font-bold text-gray-700">{{ lead.vehicle_year }} {{ lead.vehicle_make }}</div>
+                                        <div class="text-sm font-bold text-gray-700">{{ lead.vehicle_year }} {{ lead.vehicle_make }} {{ lead.vehicle_model }}</div>
                                         <div class="text-[11px] font-bold text-gray-400 uppercase">{{ lead.service_level || 'Detail' }}</div>
                                     </td>
                                     <td class="hidden lg:table-cell px-4 py-4">
                                         <div class="text-sm font-bold text-gray-600">{{ getContractorName(lead.contractor_id_field) }}</div>
-                                        <div v-if="lead.accepted_pay_rate && parseFloat(lead.accepted_pay_rate) > 0" class="text-[10px] font-black text-emerald-600 uppercase mt-0.5">
+                                        <div v-if="(lead.pay_mode || '').toLowerCase() === 'hourly'" class="text-[10px] font-black text-indigo-600 uppercase mt-0.5">
+                                            Hourly: ${{ Number(lead.accepted_hourly_rate || 0).toFixed(2) }}/hr
+                                            <span v-if="lead.accepted_transportation_pay && parseFloat(lead.accepted_transportation_pay) > 0">
+                                                + ${{ parseFloat(lead.accepted_transportation_pay).toFixed(2) }} Trans
+                                            </span>
+                                        </div>
+                                        <div v-else-if="lead.accepted_pay_rate !== null && lead.accepted_pay_rate !== undefined && parseFloat(lead.accepted_pay_rate) > 0" class="text-[10px] font-black text-emerald-600 uppercase mt-0.5">
                                             Contractor Pay: ${{ getTotalContractorPay(lead).toFixed(2) }}
                                         </div>
                                     </td>
                                     <td class="px-4 py-4">
-                                        <span :class="getStatusBadgeClass(lead)">
-                                            {{ getEffectiveStatus(lead).toUpperCase() }}
-                                        </span>
+                                        <div class="flex flex-col items-start gap-1">
+                                            <span :class="getStatusBadgeClass(lead)">
+                                                {{ getEffectiveStatus(lead).toUpperCase() }}
+                                            </span>
+                                            <span v-if="lead.contractor_confirmed" class="text-[9px] font-black text-green-700 bg-green-100 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                                                ✓ Confirmed
+                                            </span>
+                                            <span v-else-if="lead.reminder_3h_call_status === 'answered'" class="text-[9px] font-black text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                                                📞 Answered
+                                            </span>
+                                            <span v-else-if="lead.reminder_3h_call_status === 'failed'" class="text-[9px] font-black text-red-700 bg-red-100 px-1.5 py-0.5 rounded uppercase tracking-wider">
+                                                ⚠ Call Missed
+                                            </span>
+                                        </div>
                                     </td>
                                     <td class="px-4 py-4 text-right">
                                         <button @click="editLead(lead)" class="bg-white text-blue-600 hover:bg-blue-600 hover:text-white font-black text-[10px] uppercase tracking-tighter border-2 border-blue-100 px-3 py-2 rounded-lg transition shadow-sm">View All</button>
@@ -222,9 +247,19 @@
                                 <tr v-for="row in generatedReport.rows" :key="row.id" class="hover:bg-gray-50 transition">
                                     <td class="px-4 py-3 whitespace-nowrap text-xs font-bold text-gray-600">{{ formatDateForDisplay(row.appointment_date) }}</td>
                                     <td class="px-4 py-3 text-xs font-bold text-gray-900">{{ row.customer_name || 'N/A' }}</td>
-                                    <td class="hidden sm:table-cell px-4 py-3 text-xs font-bold text-gray-500">{{ getContractorName(row.contractor_id_field) }}</td>
+                                    <td class="hidden sm:table-cell px-4 py-3 text-xs font-bold text-gray-500">
+                                        {{ getContractorName(row.contractor_id_field) }}
+                                        <span v-if="(row.pay_mode || '').toLowerCase() === 'hourly'" class="ml-1 text-[9px] font-black uppercase bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">
+                                            Hourly
+                                        </span>
+                                    </td>
                                     <td class="px-4 py-3 text-right text-xs font-bold text-gray-700">${{ row.baseRev.toFixed(2) }}</td>
-                                    <td class="px-4 py-3 text-right text-xs font-bold text-blue-600">${{ row.acceptedBase.toFixed(2) }}</td>
+                                    <td class="px-4 py-3 text-right text-xs font-bold text-blue-600">
+                                        ${{ row.acceptedBase.toFixed(2) }}
+                                        <span v-if="(row.pay_mode || '').toLowerCase() === 'hourly' && row.accepted_hourly_rate" class="block text-[9px] text-indigo-500 font-bold">
+                                            (${{ Number(row.accepted_hourly_rate).toFixed(2) }}/hr)
+                                        </span>
+                                    </td>
                                     <td class="px-4 py-3 text-right text-xs font-bold text-orange-500">${{ row.tips.toFixed(2) }}</td>
                                     <td class="px-4 py-3 text-right text-xs font-bold text-red-500">-${{ row.expense.toFixed(2) }}</td>
                                     <td class="px-4 py-3 text-right text-sm font-black" :class="row.profit >= 0 ? 'text-green-600' : 'text-red-500'">
@@ -236,6 +271,59 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unattached RingCentral Call Notes Tab -->
+            <div v-if="currentTab === 'call_notes'" class="space-y-4">
+                <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div>
+                        <h2 class="text-lg font-black text-gray-700 uppercase tracking-wide">Unattached RingCentral Call Notes</h2>
+                        <p class="text-xs text-gray-500 font-medium">AI-summarized RingCentral calls from callers without a matched booking yet. Attach any note to a job below.</p>
+                    </div>
+                    <button type="button" @click="fetchUnattachedRcNotes" :disabled="isFetchingRcNotes"
+                            class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider px-4 py-2.5 rounded-lg transition shadow-sm">
+                        {{ isFetchingRcNotes ? 'Refreshing...' : 'Refresh Notes' }}
+                    </button>
+                </div>
+
+                <div v-if="isFetchingRcNotes" class="bg-white p-10 rounded-xl shadow-sm border text-center text-gray-400 font-bold text-sm">
+                    Loading RingCentral Call Notes...
+                </div>
+
+                <div v-else-if="unattachedRcNotes.length === 0" class="bg-white p-10 rounded-xl shadow-sm border text-center text-gray-400 font-medium">
+                    All RingCentral AI call notes are attached to jobs.
+                </div>
+
+                <div v-else class="space-y-3">
+                    <div v-for="note in unattachedRcNotes" :key="note.id" class="bg-white p-5 rounded-xl shadow-sm border space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                                    {{ note.call_direction || 'Call' }}
+                                </span>
+                                <span class="text-sm font-black text-gray-800">
+                                    Caller Last 10: {{ note.customer_phone_last10 || 'Unknown' }}
+                                </span>
+                            </div>
+                            <span class="text-xs font-bold text-gray-400">{{ formatLogTimestamp(note.created_at) }}</span>
+                        </div>
+
+                        <pre class="text-xs text-gray-700 bg-gray-50 p-3 rounded-lg border whitespace-pre-wrap font-sans leading-relaxed">{{ (note.formatted_note || '').trim() }}</pre>
+
+                        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                            <select v-model="note._selectedLeadId" class="custom-input !py-2 text-sm flex-1 bg-white">
+                                <option value="">-- Select Job to Attach Note --</option>
+                                <option v-for="lead in sortedFilteredLeads" :key="lead.id" :value="lead.id">
+                                    #{{ lead.id }} — {{ lead.customer_name || 'N/A' }} ({{ lead.customer_phone || 'No phone' }}) • {{ formatDateForDisplay(lead.appointment_date) }}
+                                </option>
+                            </select>
+                            <button type="button" @click="attachRcNoteToLead(note)" :disabled="!note._selectedLeadId || note._attaching"
+                                    class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-lg transition shadow-sm">
+                                {{ note._attaching ? 'Attaching...' : 'Attach to Job' }}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -261,15 +349,21 @@
                             <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Client Information</p>
                             <div class="space-y-3">
                                 <div>
-                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Full Name</label>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Full Name</label>
                                     <input type="text" v-model="activeLead.customer_name" class="custom-input">
                                 </div>
-                                <div>
-                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Phone Number</label>
-                                    <input type="text" v-model="activeLead.customer_phone" class="custom-input">
+                                <div class="grid grid-cols-3 gap-3">
+                                    <div class="col-span-2">
+                                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Phone Number</label>
+                                        <input type="text" v-model="activeLead.customer_phone" class="custom-input">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Zip Code</label>
+                                        <input type="text" v-model="activeLead.zip_code" class="custom-input" placeholder="e.g. 73013">
+                                    </div>
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Full Address (Google Verified)</label>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Full Address (Google Verified)</label>
                                     <input type="text" id="autocomplete-address" v-model="activeLead.customer_address" class="custom-input">
                                 </div>
                             </div>
@@ -277,10 +371,21 @@
 
                         <div class="bg-gray-50 p-4 rounded-xl border border-gray-100">
                             <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Assigned Contractor</p>
-                            <select v-model="activeLead.contractor_id_field" class="custom-input font-bold text-gray-700 mb-2">
+                            <select v-model="activeLead.contractor_id_field" @change="onContractorChanged" class="custom-input font-bold text-gray-700 mb-2">
                                 <option value="">Select a Contractor</option>
                                 <option v-for="c in contractors" :key="c.email" :value="c.email">{{ c.first_name }} {{ c.last_name }}</option>
                             </select>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 py-2 px-1">
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input type="checkbox" v-model="activeLead.contractor_confirmed" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="text-xs font-bold text-gray-700">Contractor Confirmed Arrival</span>
+                                </label>
+                                <span v-if="activeLead.reminder_3h_call_status" class="text-[10px] font-black uppercase px-2 py-0.5 rounded"
+                                      :class="activeLead.reminder_3h_call_status === 'answered' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'">
+                                    3h Call: {{ activeLead.reminder_3h_call_status }}
+                                </span>
+                            </div>
                             
                             <div v-if="activeLead.contractor_id_field" class="mt-2 pt-2 border-t border-gray-200 space-y-2">
                                 <button type="button" @click="triggerManualCall(activeLead.id)"
@@ -322,16 +427,16 @@
                             <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Scheduling</p>
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Date</label>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Date</label>
                                     <input type="text" v-model="activeLead.display_date" class="custom-input" placeholder="MM/DD/YYYY">
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Time</label>
-                                    <input type="text" v-model="activeLead.appointment_time" class="custom-input" placeholder="02:30 PM">
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Time</label>
+                                    <input type="text" v-model="activeLead.display_time" class="custom-input" placeholder="02:30 PM">
                                 </div>
                             </div>
                             <div class="mt-3">
-                                <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Current Status</label>
+                                <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Current Status</label>
                                 <select v-model="activeLead.status" class="custom-input">
                                     <option value="pending">Pending / Open</option>
                                     <option value="accepted">Accepted / Claimed</option>
@@ -339,6 +444,9 @@
                                     <option value="declined">Declined / Lost</option>
                                     <option value="voided">Voided / Hidden</option>
                                 </select>
+                                <p v-if="activeLead.contractor_id_field && activeLead.status === 'pending'" class="text-[11px] font-bold text-amber-600 mt-1">
+                                    Note: Status is still "Pending" — change to "Accepted" if you want it assigned in the contractor portal.
+                                </p>
                             </div>
                         </div>
 
@@ -346,26 +454,52 @@
                             <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Service & Legacy Pay</p>
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Service Level</label>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Service Level</label>
                                     <input type="text" v-model="activeLead.service_level" class="custom-input !py-2 text-sm" placeholder="e.g. Full Detail">
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Legacy Pay Text</label>
+                                    <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Legacy Pay Text</label>
                                     <input type="text" v-model="activeLead.pay" class="custom-input !py-2 text-sm" placeholder="e.g. $120 + $20 Tips">
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Financials Box: Contractor Pay ($) = Accepted Rate + Tips/Other Amounts in Legacy Pay Text -->
+                        <!-- Financials Box: Supports Guaranteed Flat & Hourly Mode -->
                         <div class="bg-green-50 p-4 rounded-xl border border-green-100 space-y-3">
-                            <p class="text-[10px] font-black text-green-600 uppercase tracking-widest">Financials</p>
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-[10px] font-black text-green-600 uppercase tracking-widest">Financials</p>
+                                <span v-if="activeLead.accepted_transportation_pay !== null && activeLead.accepted_transportation_pay !== undefined"
+                                      class="text-[10px] font-black text-emerald-700 bg-white border border-emerald-200 px-2 py-0.5 rounded-full">
+                                    Transport Fee: ${{ Number(activeLead.accepted_transportation_pay).toFixed(2) }}
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[10px] font-black text-indigo-700 uppercase mb-1 block">Pay Mode</label>
+                                    <select v-model="activeLead.pay_mode" class="custom-input !border-indigo-200 bg-white font-bold text-indigo-900 !py-2 text-sm">
+                                        <option value="guaranteed">Guaranteed Flat</option>
+                                        <option value="hourly">Hourly</option>
+                                    </select>
+                                </div>
+                                <div v-if="(activeLead.pay_mode || 'guaranteed') === 'hourly'">
+                                    <label class="text-[10px] font-black text-indigo-700 uppercase mb-1 block">Hourly Rate ($/hr)</label>
+                                    <input type="number" step="0.01" v-model="activeLead.accepted_hourly_rate" placeholder="e.g. 25.00" class="custom-input !border-indigo-300 bg-indigo-50/40 font-bold text-indigo-900 !py-2 text-sm">
+                                </div>
+                                <div v-else class="flex items-end pb-2">
+                                    <span class="text-[11px] font-bold text-gray-500">Flat job payout mode</span>
+                                </div>
+                            </div>
+
                             <div class="grid grid-cols-3 gap-3">
                                 <div>
                                     <label class="text-[10px] font-black text-green-700 uppercase mb-1 block">Package Price ($)</label>
                                     <input type="number" step="0.01" v-model="activeLead.service_cost" class="custom-input !border-green-200 !py-2 text-sm">
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-black text-blue-700 uppercase mb-1 block">Accepted Rate ($)</label>
+                                    <label class="text-[10px] font-black text-blue-700 uppercase mb-1 block">
+                                        {{ (activeLead.pay_mode || 'guaranteed') === 'hourly' ? 'Accepted / Trans ($)' : 'Accepted Rate ($)' }}
+                                    </label>
                                     <input type="number" step="0.01" v-model="activeLead.accepted_pay_rate" placeholder="Pending" class="custom-input !border-blue-300 bg-blue-50/40 font-bold text-blue-900 !py-2 text-sm">
                                 </div>
                                 <div>
@@ -377,6 +511,9 @@
                                 Formula: Accepted Rate (${{ getActiveAcceptedBase(activeLead).toFixed(2) }})
                                 + Legacy Tips/Extra (${{ getActiveTips(activeLead).toFixed(2) }})
                                 = <span class="text-red-600 font-black">${{ getTotalContractorPay(activeLead).toFixed(2) }}</span>
+                                <span v-if="(activeLead.pay_mode || 'guaranteed') === 'hourly'" class="block text-indigo-700 mt-0.5">
+                                    Hourly job at ${{ Number(activeLead.accepted_hourly_rate || 0).toFixed(2) }}/hr — Accepted Rate starts as the guaranteed transport fee until final hours are entered.
+                                </span>
                             </p>
                         </div>
                     </div>
@@ -491,47 +628,68 @@
                     <p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-3">Job & Vehicle Notes</p>
                     <div class="grid grid-cols-3 gap-3 mb-3">
                         <div>
-                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Year</label>
+                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Year</label>
                             <input type="text" v-model="activeLead.vehicle_year" class="custom-input !py-2 text-sm" placeholder="Year">
                         </div>
                         <div>
-                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Make</label>
+                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Make</label>
                             <input type="text" v-model="activeLead.vehicle_make" class="custom-input !py-2 text-sm" placeholder="Make">
                         </div>
                         <div>
-                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Model</label>
+                            <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Model</label>
                             <input type="text" v-model="activeLead.vehicle_model" class="custom-input !py-2 text-sm" placeholder="Model">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Job Notes</label>
+                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Job Notes</label>
                         <textarea v-model="activeLead.job_notes" rows="3" class="custom-input" placeholder="Any specific instructions..."></textarea>
                     </div>
                     <div>
-                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1">Customer Service Notes (Admin/AI Internal Only)</label>
+                        <label class="text-[10px] font-black text-gray-400 uppercase mb-1 block">Customer Service Notes (Admin/AI Internal Only)</label>
                         <textarea v-model="activeLead.customer_service_notes" rows="4" class="custom-input bg-yellow-50 !border-yellow-200" placeholder="Internal notes... (AI logs here)"></textarea>
                     </div>
                 </div>
 
-                <!-- AI Initial Quote (Before Photos) -->
-                <div v-if="activeLead.report && activeLead.report.breakdown" class="bg-blue-50/50 p-5 rounded-2xl border border-blue-100 mt-4 shadow-sm">
-                    <p class="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em] mb-4">AI Pre-Job Scan (Before Photos)</p>
-                    <div class="mb-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
-                        <div>
-                            <span class="font-black text-slate-800 text-lg block leading-none">{{ activeLead.report.name }}</span>
-                            <span class="text-green-600 font-black">{{ activeLead.report.price }} quoted</span>
+                <!-- AI Initial Quote / Booking Before Photos -->
+                <div v-if="(activeLead.report && activeLead.report.breakdown) || activeLead.ai_notes || parsedBeforePhotos.length > 0"
+                     class="bg-blue-50/50 p-5 rounded-2xl border border-blue-100 mt-4 shadow-sm space-y-4">
+                    <p class="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em]">AI Pre-Job Scan &amp; Before Photos</p>
+
+                    <div v-if="activeLead.report && activeLead.report.breakdown">
+                        <div class="mb-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+                            <div>
+                                <span class="font-black text-slate-800 text-lg block leading-none">{{ activeLead.report.name }}</span>
+                                <span class="text-green-600 font-black">{{ activeLead.report.price }} quoted</span>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 font-medium italic mb-4 leading-relaxed">"{{ activeLead.report.summary }}"</p>
+                        
+                        <div class="flex overflow-x-auto gap-4 pb-2 no-scrollbar">
+                            <div v-for="(item, idx) in activeLead.report.breakdown" :key="'rep-' + idx" class="w-56 flex-shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col group">
+                                <div class="overflow-hidden h-36">
+                                    <img :src="getQuoteImgUrl(item.img)" class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300" @click="openUrl(getQuoteImgUrl(item.img))">
+                                </div>
+                                <div class="p-3 flex-grow bg-white">
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-1 border-b border-slate-100 pb-1">{{ item.label }}</p>
+                                    <p class="text-xs text-slate-600 line-clamp-3 mt-1 leading-snug" :title="item.feedback">{{ item.feedback }}</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <p class="text-sm text-slate-600 font-medium italic mb-5 leading-relaxed">"{{ activeLead.report.summary }}"</p>
-                    
-                    <div class="flex overflow-x-auto gap-4 pb-4 no-scrollbar">
-                        <div v-for="item in activeLead.report.breakdown" class="w-56 flex-shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col group">
+
+                    <div v-if="activeLead.ai_notes" class="bg-white p-4 rounded-xl border border-blue-100">
+                        <p class="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1.5">AI Booking Notes</p>
+                        <p class="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">{{ activeLead.ai_notes }}</p>
+                    </div>
+
+                    <div v-if="parsedBeforePhotos.length > 0" class="flex overflow-x-auto gap-4 pb-2 no-scrollbar">
+                        <div v-for="(item, idx) in parsedBeforePhotos" :key="'bp-' + idx" class="w-56 flex-shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col group">
                             <div class="overflow-hidden h-36">
                                 <img :src="getQuoteImgUrl(item.img)" class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300" @click="openUrl(getQuoteImgUrl(item.img))">
                             </div>
                             <div class="p-3 flex-grow bg-white">
                                 <p class="text-[10px] font-black uppercase tracking-widest text-blue-600 mb-1 border-b border-slate-100 pb-1">{{ item.label }}</p>
-                                <p class="text-xs text-slate-600 line-clamp-3 mt-1 leading-snug" :title="item.feedback">{{ item.feedback }}</p>
+                                <p v-if="item.feedback" class="text-xs text-slate-600 line-clamp-3 mt-1 leading-snug" :title="item.feedback">{{ item.feedback }}</p>
                             </div>
                         </div>
                     </div>
@@ -563,7 +721,7 @@
                         </div>
                         
                         <div class="flex overflow-x-auto gap-4 pb-4 no-scrollbar">
-                            <div v-for="item in activeQaReport.analysis" class="w-56 flex-shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col group">
+                            <div v-for="(item, idx) in activeQaReport.analysis" :key="'qa-' + idx" class="w-56 flex-shrink-0 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col group">
                                 <div class="overflow-hidden h-36">
                                     <img :src="getQaImgUrl(item.img)" class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-300" @click="openUrl(getQaImgUrl(item.img))">
                                 </div>
@@ -638,6 +796,11 @@
                                 </div>
                                 <div v-else class="text-[11px] font-semibold text-gray-400 italic">
                                     Status: {{ log.status || 'initiated' }} (no completed recording available)
+                                </div>
+
+                                <div v-if="log.ai_summary" class="mt-2.5 bg-emerald-50/70 border border-emerald-200 rounded-lg p-3">
+                                    <p class="text-[10px] font-black text-emerald-800 uppercase tracking-widest mb-1">AI Call Summary</p>
+                                    <p class="text-xs text-gray-700 whitespace-pre-wrap leading-relaxed">{{ log.ai_summary }}</p>
                                 </div>
                             </div>
                         </div>
@@ -784,6 +947,8 @@
             const activeQaReport = ref(null);
             const isFetchingMaskedLogs = ref(false);
             const activeMaskedLogs = ref([]);
+            const isFetchingRcNotes = ref(false);
+            const unattachedRcNotes = ref([]);
 
             const reportTimeframe = ref('30days');
             const reportCustomStart = ref('');
@@ -807,6 +972,34 @@
                 statusError: false
             });
 
+            const parsedBeforePhotos = computed(() => {
+                let raw = activeLead.value?.before_photos;
+                if (!raw) return [];
+                if (typeof raw === 'string') {
+                    try {
+                        raw = JSON.parse(raw);
+                    } catch (e) {
+                        return [];
+                    }
+                }
+                if (!Array.isArray(raw)) return [];
+                return raw
+                    .map((item, idx) => {
+                        if (typeof item === 'string') {
+                            return { img: item, label: `Before Photo ${idx + 1}`, feedback: '' };
+                        }
+                        if (item && typeof item === 'object') {
+                            return {
+                                img: item.img || item.url || item.path || '',
+                                label: item.label || item.area || `Before Photo ${idx + 1}`,
+                                feedback: item.feedback || item.notes || ''
+                            };
+                        }
+                        return null;
+                    })
+                    .filter(item => item && item.img);
+            });
+
             const getAssignedContractorFirstName = () => {
                 const email = activeLead.value?.contractor_id_field;
                 if (!email) return 'your detailer';
@@ -818,9 +1011,11 @@
             const buildSmsMessage = () => {
                 const name = (smsForm.value.firstName || '').trim() || '[NAME]';
                 const vehicleRaw = (smsForm.value.vehicleInfo || '').trim();
-                const vehicleText = vehicleRaw ? ` ${vehicleRaw}` : ' vehicle';
-                const vehiclePhotoText = vehicleRaw ? `the ${vehicleRaw}` : 'your vehicle';
-                const vehicleMakeModel = vehicleRaw || '[VEHICLE MAKE AND MODEL]';
+                const vehicleTypeFallback = (smsForm.value.confVehicleType || '').trim();
+                const vehicleResolved = vehicleRaw || vehicleTypeFallback;
+                const vehicleText = vehicleResolved ? ` ${vehicleResolved}` : ' vehicle';
+                const vehiclePhotoText = vehicleResolved ? `the ${vehicleResolved}` : 'your vehicle';
+                const vehicleMakeModel = vehicleResolved || '[VEHICLE MAKE AND MODEL]';
                 const type = smsForm.value.type;
 
                 if (!type) return '';
@@ -899,7 +1094,8 @@
                     smsForm.value.vehicleInfo,
                     smsForm.value.confDate,
                     smsForm.value.confTime,
-                    smsForm.value.confService
+                    smsForm.value.confService,
+                    smsForm.value.confVehicleType
                 ],
                 ([newType]) => {
                     smsForm.value.preview = buildSmsMessage();
@@ -1033,7 +1229,15 @@
 
             const getActiveAcceptedBase = (lead) => {
                 if (!lead) return 0;
-                if (lead.accepted_pay_rate !== null && lead.accepted_pay_rate !== undefined && lead.accepted_pay_rate !== '' && parseFloat(lead.accepted_pay_rate) > 0) {
+                const isHourly = String(lead.pay_mode || '').toLowerCase() === 'hourly';
+                const hasAcceptedRate = lead.accepted_pay_rate !== null && lead.accepted_pay_rate !== undefined && String(lead.accepted_pay_rate).trim() !== '';
+
+                if (isHourly) {
+                    if (hasAcceptedRate) return parseFloat(lead.accepted_pay_rate) || 0;
+                    return parseFloat(lead.accepted_transportation_pay) || 0;
+                }
+
+                if (hasAcceptedRate && parseFloat(lead.accepted_pay_rate) > 0) {
                     return parseFloat(lead.accepted_pay_rate);
                 }
                 const parsed = extractPayAndTips(lead.pay);
@@ -1047,8 +1251,14 @@
             };
 
             const getEffectiveStatus = (lead) => {
-                if (lead.status === 'voided') return 'voided'; 
+                if (lead.status === 'voided') return 'voided';
+                if (lead.status === 'declined') return 'declined';
+                if (lead.status === 'completed') return 'completed';
+                if (lead.status === 'pending') {
+                    return (!lead.contractor_id_field || lead.contractor_id_field === '') ? 'unassigned' : 'pending';
+                }
                 if (!lead.contractor_id_field || lead.contractor_id_field === '') return 'unassigned';
+
                 try {
                     const apptDateStr = lead.appointment_date; 
                     const apptTimeStr = lead.appointment_time; 
@@ -1092,8 +1302,9 @@
             const getStatusBadgeClass = (lead) => {
                 const status = getEffectiveStatus(lead);
                 const b = "px-2 py-1 text-[9px] font-black rounded uppercase tracking-widest border-2 ";
-                if (status === 'voided') return b + "bg-red-50 text-red-600 border-red-200";
+                if (status === 'voided' || status === 'declined') return b + "bg-red-50 text-red-600 border-red-200";
                 if (status === 'unassigned') return b + "bg-yellow-50 text-yellow-600 border-yellow-200";
+                if (status === 'pending') return b + "bg-orange-50 text-orange-600 border-orange-200";
                 if (status === 'accepted') return b + "bg-blue-50 text-blue-600 border-blue-200";
                 if (status === 'completed') return b + "bg-purple-50 text-purple-600 border-purple-200";
                 return b + "bg-gray-50 text-gray-400 border-gray-200";
@@ -1109,6 +1320,50 @@
                 return email.split('@')[0];
             };
 
+            const fetchUnattachedRcNotes = async () => {
+                if (!apiKey.value) return;
+                isFetchingRcNotes.value = true;
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/ringcentral/unattached-notes`, {
+                        headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value }
+                    });
+                    if (res.ok) {
+                        const rows = await res.json();
+                        unattachedRcNotes.value = rows.map(n => ({
+                            ...n,
+                            _selectedLeadId: '',
+                            _attaching: false
+                        }));
+                    }
+                } catch (e) {
+                    console.error('Could not fetch RingCentral unattached notes:', e);
+                } finally {
+                    isFetchingRcNotes.value = false;
+                }
+            };
+
+            const attachRcNoteToLead = async (note) => {
+                if (!note._selectedLeadId || note._attaching) return;
+                note._attaching = true;
+                try {
+                    const res = await fetch(`${API_BASE_URL}/admin/ringcentral/notes/${note.id}/attach/${note._selectedLeadId}`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value }
+                    });
+                    if (res.ok) {
+                        unattachedRcNotes.value = unattachedRcNotes.value.filter(n => n.id !== note.id);
+                        await login();
+                    } else {
+                        const data = await res.json().catch(() => ({}));
+                        alert(data.message || 'Failed to attach note.');
+                    }
+                } catch (e) {
+                    alert('Network error while attaching note.');
+                } finally {
+                    note._attaching = false;
+                }
+            };
+
             const login = async () => {
                 isLoading.value = true; error.value = '';
                 try {
@@ -1121,6 +1376,8 @@
                         
                         const cRes = await fetch(`${ADMIN_API_BASE_URL}/admin/users`, { headers: h });
                         if (cRes.ok) contractors.value = await cRes.json();
+
+                        fetchUnattachedRcNotes();
                     } else { error.value = 'Invalid Key'; }
                 } catch (e) { error.value = 'Server Error'; }
                 isLoading.value = false;
@@ -1228,9 +1485,30 @@
                 showModal.value = false;
             };
 
+            const onContractorChanged = () => {
+                if (activeLead.value.contractor_id_field && activeLead.value.status === 'pending') {
+                    activeLead.value.status = 'accepted';
+                } else if (!activeLead.value.contractor_id_field && activeLead.value.status === 'accepted') {
+                    activeLead.value.status = 'pending';
+                }
+            };
+
             const editLead = (lead) => {
                 activeLead.value = JSON.parse(JSON.stringify(lead));
+                activeLead.value.contractor_id_field = activeLead.value.contractor_id_field || '';
+                activeLead.value.pay_mode = (activeLead.value.pay_mode || 'guaranteed').toLowerCase();
+                activeLead.value.contractor_confirmed = Boolean(activeLead.value.contractor_confirmed);
+
+                // Keep exact original DB date/time so saving unrelated fields doesn't trigger reminder resets in app.py
+                activeLead.value._orig_appointment_date = lead.appointment_date || '';
+                activeLead.value._orig_appointment_time = lead.appointment_time || '';
                 activeLead.value.display_date = formatDateForDisplay(lead.appointment_date);
+                activeLead.value.display_time = lead.appointment_time && lead.appointment_time !== 'N/A'
+                    ? formatTime(lead.appointment_time)
+                    : '';
+                activeLead.value._orig_display_date = activeLead.value.display_date;
+                activeLead.value._orig_display_time = activeLead.value.display_time;
+
                 activeLead.value._confirmDelete = false;
                 activeLead.value._error = '';
                 activeLead.value._isCalling = false;
@@ -1254,27 +1532,55 @@
                         auto.addListener('place_changed', () => {
                             const p = auto.getPlace();
                             if (p.formatted_address) activeLead.value.customer_address = p.formatted_address;
+                            if (Array.isArray(p.address_components)) {
+                                const postal = p.address_components.find(c => c.types && c.types.includes('postal_code'));
+                                if (postal && postal.short_name) activeLead.value.zip_code = postal.short_name;
+                            }
                         });
                     }
                 }, 300);
             };
 
             const saveLead = async () => {
-                if (activeLead.value.display_date) activeLead.value.appointment_date = formatDateForDB(activeLead.value.display_date);
-                activeLead.value.appointment_time = formatTime(activeLead.value.appointment_time);
-                activeLead.value.customer_phone = formatPhone(activeLead.value.customer_phone);
+                const payload = {};
+                Object.keys(activeLead.value).forEach(k => {
+                    if (!k.startsWith('_')) payload[k] = activeLead.value[k];
+                });
+
+                if (activeLead.value.display_date === activeLead.value._orig_display_date) {
+                    payload.appointment_date = activeLead.value._orig_appointment_date || null;
+                } else {
+                    payload.appointment_date = formatDateForDB(activeLead.value.display_date);
+                }
+
+                if (activeLead.value.display_time === activeLead.value._orig_display_time) {
+                    payload.appointment_time = activeLead.value._orig_appointment_time || null;
+                } else {
+                    payload.appointment_time = formatTime(activeLead.value.display_time);
+                }
+
+                payload.customer_phone = formatPhone(activeLead.value.customer_phone);
+
                 const parsedPay = extractPayAndTips(activeLead.value.pay);
                 if (parsedPay.exp > 0) {
-                    activeLead.value.contractor_expense = parsedPay.exp;
+                    payload.contractor_expense = parsedPay.exp;
                 }
+
+                if (payload.accepted_pay_rate === '') payload.accepted_pay_rate = null;
+                if (payload.accepted_hourly_rate === '') payload.accepted_hourly_rate = null;
+                if (!payload.pay_mode) payload.pay_mode = 'guaranteed';
+
                 try {
                     const res = await fetch(`${API_BASE_URL}/admin/leads/${activeLead.value.id}`, {
                         method: 'PUT',
                         headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value, 'Content-Type': 'application/json' },
-                        body: JSON.stringify(activeLead.value)
+                        body: JSON.stringify(payload)
                     });
                     if (res.ok) { closeModal(); login(); }
-                    else { activeLead.value._error = 'Failed to save changes.'; }
+                    else {
+                        const data = await res.json().catch(() => ({}));
+                        activeLead.value._error = data.message || 'Failed to save changes.';
+                    }
                 } catch (e) { activeLead.value._error = 'Network error while saving.'; }
             };
 
@@ -1284,7 +1590,7 @@
                 activeLead.value._error = '';
 
                 const originalLead = leads.value.find(l => l.id === leadId);
-                if (originalLead && originalLead.contractor_id_field !== activeLead.value.contractor_id_field) {
+                if (originalLead && (originalLead.contractor_id_field || '') !== (activeLead.value.contractor_id_field || '')) {
                      activeLead.value._error = 'Please save the new assigned contractor first before calling.';
                      activeLead.value._isCalling = false;
                      return;
@@ -1296,12 +1602,18 @@
                         headers: { 'Authorization': `Bearer ${apiKey.value}`, 'X-Admin-API-Key': apiKey.value }
                     });
                     if (res.ok) {
+                        activeLead.value.contractor_confirmed = false;
+                        activeLead.value.reminder_3h_call_status = null;
+                        if (originalLead) {
+                            originalLead.contractor_confirmed = false;
+                            originalLead.reminder_3h_call_status = null;
+                        }
                         activeLead.value._callSuccess = true;
                         setTimeout(() => {
                             if (activeLead.value.id === leadId) activeLead.value._callSuccess = false;
                         }, 3000);
                     } else {
-                        const data = await res.json();
+                        const data = await res.json().catch(() => ({}));
                         activeLead.value._error = data.message || 'Failed to trigger call.';
                     }
                 } catch (e) {
@@ -1318,7 +1630,7 @@
 
                 const originalLead = leads.value.find(l => l.id === leadId);
                 if (originalLead && (
-                    originalLead.contractor_id_field !== activeLead.value.contractor_id_field ||
+                    (originalLead.contractor_id_field || '') !== (activeLead.value.contractor_id_field || '') ||
                     originalLead.status !== activeLead.value.status
                 )) {
                     activeLead.value._error = 'Please save your contractor/status changes first before sending the Call Your Detailer text.';
@@ -1387,9 +1699,9 @@
 
             const logout = () => { localStorage.removeItem('crmApiKey'); location.reload(); };
 
-            const getQuoteImgUrl = (path) => path.startsWith('http') ? path : `${QUOTE_SERVER_URL}${path.startsWith('/') ? '' : '/'}${path}`;
-            const getQaImgUrl = (path) => path.startsWith('http') ? path : `${QA_SERVER_URL}${path.startsWith('/') ? '' : '/'}${path}`;
-            const openUrl = (url) => window.open(url, '_blank');
+            const getQuoteImgUrl = (path) => !path ? '' : (path.startsWith('http') ? path : `${QUOTE_SERVER_URL}${path.startsWith('/') ? '' : '/'}${path}`);
+            const getQaImgUrl = (path) => !path ? '' : (path.startsWith('http') ? path : `${QA_SERVER_URL}${path.startsWith('/') ? '' : '/'}${path}`);
+            const openUrl = (url) => { if (url) window.open(url, '_blank'); };
 
             const getQaScoreClass = (score) => {
                 const s = parseFloat(score);
@@ -1402,13 +1714,22 @@
                 let r = leads.value.filter(l => l.status !== 'voided');
                 if (searchQuery.value) {
                     const q = searchQuery.value.toLowerCase();
-                    r = r.filter(l => (l.customer_name||'').toLowerCase().includes(q) || (l.customer_phone||'').toLowerCase().includes(q) || (l.vehicle_make||'').toLowerCase().includes(q));
+                    r = r.filter(l =>
+                        (l.customer_name || '').toLowerCase().includes(q) ||
+                        (l.customer_phone || '').toLowerCase().includes(q) ||
+                        (l.vehicle_make || '').toLowerCase().includes(q) ||
+                        (l.vehicle_model || '').toLowerCase().includes(q)
+                    );
                 }
                 return r.sort((a,b) => new Date(b.appointment_date || '1970-01-01') - new Date(a.appointment_date || '1970-01-01'));
             });
 
             const generatedReport = computed(() => {
-                let f = leads.value.filter(l => l.status !== 'voided' && (getEffectiveStatus(l) === 'completed' || l.service_cost > 0 || extractPrice(l.pay) > 0));
+                let f = leads.value.filter(l =>
+                    l.status !== 'voided' &&
+                    l.status !== 'declined' &&
+                    (getEffectiveStatus(l) === 'completed' || parseFloat(l.service_cost || 0) > 0 || extractPrice(l.pay) > 0)
+                );
                 if (reportContractor.value !== 'ALL') f = f.filter(l => l.contractor_id_field === reportContractor.value);
                 
                 const now = new Date();
@@ -1429,7 +1750,7 @@
                 const rows = f.map(l => {
                     const tips = getActiveTips(l);
                     const acceptedBase = getActiveAcceptedBase(l);
-                    const laborCost = getTotalContractorPay(l); // Accepted Rate + Tips/Other amounts in Legacy Pay Text
+                    const laborCost = getTotalContractorPay(l);
 
                     let baseRev = parseFloat(l.service_cost) || extractPrice(l.deal_name) || 0;
                     const dealPrice = extractPrice(l.deal_name);
@@ -1438,7 +1759,6 @@
                     if (dealPrice > 0 && baseRev === dealPrice + tips) baseRev = dealPrice;
                     
                     const totalRev = baseRev + tips;
-                    // Standard net profit calculation
                     const netProfit = (totalRev * 0.80) - laborCost - 80;
 
                     totalRevenue += totalRev;
@@ -1544,17 +1864,25 @@
 
                 // Job Breakdown Table
                 const totalAcceptedBase = report.rows.reduce((sum, r) => sum + r.acceptedBase, 0);
-                const tableBody = report.rows.map(row => [
-                    formatDateForDisplay(row.appointment_date) || 'N/A',
-                    row.customer_name || 'N/A',
-                    row.customer_phone || 'N/A',
-                    getContractorName(row.contractor_id_field),
-                    `$${row.baseRev.toFixed(2)}`,
-                    `$${row.acceptedBase.toFixed(2)}`,
-                    `$${row.tips.toFixed(2)}`,
-                    `-$${row.expense.toFixed(2)}`,
-                    `${row.profit < 0 ? '-' : ''}$${Math.abs(row.profit).toFixed(2)}`
-                ]);
+                const tableBody = report.rows.map(row => {
+                    const isHourly = String(row.pay_mode || '').toLowerCase() === 'hourly';
+                    const staffName = getContractorName(row.contractor_id_field) + (isHourly ? ' (Hourly)' : '');
+                    const acceptedStr = isHourly && row.accepted_hourly_rate
+                        ? `$${row.acceptedBase.toFixed(2)} (${Number(row.accepted_hourly_rate).toFixed(2)}/hr)`
+                        : `$${row.acceptedBase.toFixed(2)}`;
+
+                    return [
+                        formatDateForDisplay(row.appointment_date) || 'N/A',
+                        row.customer_name || 'N/A',
+                        row.customer_phone || 'N/A',
+                        staffName,
+                        `$${row.baseRev.toFixed(2)}`,
+                        acceptedStr,
+                        `$${row.tips.toFixed(2)}`,
+                        `-$${row.expense.toFixed(2)}`,
+                        `${row.profit < 0 ? '-' : ''}$${Math.abs(row.profit).toFixed(2)}`
+                    ];
+                });
 
                 const tableFoot = [[
                     'TOTAL',
@@ -1649,11 +1977,12 @@
             return { 
                 apiKey, isLoggedIn, isLoading, error, leads, contractors, searchQuery, sortedFilteredLeads, 
                 currentTab, showModal, activeLead, reportTimeframe, reportCustomStart, reportCustomEnd, reportContractor, generatedReport, exportReportPDF,
-                isFetchingQa, activeQaReport, getQuoteImgUrl, getQaImgUrl, openUrl, getQaScoreClass,
+                isFetchingQa, activeQaReport, parsedBeforePhotos, getQuoteImgUrl, getQaImgUrl, openUrl, getQaScoreClass,
                 isFetchingMaskedLogs, activeMaskedLogs, fetchMaskedLogsForJob, loadAndPlayRecording, formatLogTimestamp, formatDuration, closeModal,
+                isFetchingRcNotes, unattachedRcNotes, fetchUnattachedRcNotes, attachRcNoteToLead,
                 getActiveTips, getActiveAcceptedBase, getTotalContractorPay,
                 smsForm, smsServiceOptions, canSendSms, refreshSmsPreview, sendClientSms,
-                login, logout, editLead, saveLead, deleteLead, triggerManualCall, sendCallDetailerSms, copyCallLink,
+                login, logout, editLead, onContractorChanged, saveLead, deleteLead, triggerManualCall, sendCallDetailerSms, copyCallLink,
                 getContractorName, formatDateForDisplay, formatTime, getEffectiveStatus, getStatusBadgeClass
             };
         }
